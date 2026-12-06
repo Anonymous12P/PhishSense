@@ -1,6 +1,6 @@
-from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy import create_engine, pool, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -20,9 +20,7 @@ def check_database_readiness(
         return False, "DATABASE_URL is not configured."
 
     connect_args = (
-        {"connect_timeout": timeout_seconds}
-        if database_url.startswith("postgresql")
-        else {}
+        {"connect_timeout": timeout_seconds} if database_url.startswith("postgresql") else {}
     )
     probe_engine = create_engine(
         database_url,

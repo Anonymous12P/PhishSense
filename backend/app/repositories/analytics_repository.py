@@ -1,7 +1,7 @@
 """Database aggregation operations for scan analytics."""
 
 import logging
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from typing import TypedDict
 
 from sqlalchemy import case, func, select
@@ -9,7 +9,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.scan import Scan
-
 
 LOGGER = logging.getLogger("phishsense")
 
@@ -33,23 +32,20 @@ class AnalyticsRepository:
 
     def get_user_summary(self, user_id: int) -> ScanAggregate:
         """Return aggregate scan counts and confidence statistics."""
-        statement = (
-            select(
-                func.count(Scan.id).label("total_scans"),
-                func.coalesce(
-                    func.sum(case((Scan.prediction == "phishing", 1), else_=0)),
-                    0,
-                ).label("phishing_scans"),
-                func.coalesce(
-                    func.sum(case((Scan.prediction == "legitimate", 1), else_=0)),
-                    0,
-                ).label("legitimate_scans"),
-                func.avg(Scan.confidence).label("average_confidence"),
-                func.min(Scan.confidence).label("minimum_confidence"),
-                func.max(Scan.confidence).label("maximum_confidence"),
-            )
-            .where(Scan.user_id == user_id)
-        )
+        statement = select(
+            func.count(Scan.id).label("total_scans"),
+            func.coalesce(
+                func.sum(case((Scan.prediction == "phishing", 1), else_=0)),
+                0,
+            ).label("phishing_scans"),
+            func.coalesce(
+                func.sum(case((Scan.prediction == "legitimate", 1), else_=0)),
+                0,
+            ).label("legitimate_scans"),
+            func.avg(Scan.confidence).label("average_confidence"),
+            func.min(Scan.confidence).label("minimum_confidence"),
+            func.max(Scan.confidence).label("maximum_confidence"),
+        ).where(Scan.user_id == user_id)
         try:
             row = self.db.execute(statement).one()
         except SQLAlchemyError:
@@ -61,19 +57,13 @@ class AnalyticsRepository:
             "phishing_scans": int(row.phishing_scans),
             "legitimate_scans": int(row.legitimate_scans),
             "average_confidence": (
-                float(row.average_confidence)
-                if row.average_confidence is not None
-                else None
+                float(row.average_confidence) if row.average_confidence is not None else None
             ),
             "minimum_confidence": (
-                float(row.minimum_confidence)
-                if row.minimum_confidence is not None
-                else None
+                float(row.minimum_confidence) if row.minimum_confidence is not None else None
             ),
             "maximum_confidence": (
-                float(row.maximum_confidence)
-                if row.maximum_confidence is not None
-                else None
+                float(row.maximum_confidence) if row.maximum_confidence is not None else None
             ),
         }
 
@@ -83,11 +73,7 @@ class AnalyticsRepository:
         start_at: datetime,
     ) -> list[tuple[datetime, int, int, int]]:
         """Return grouped UTC daily counts from ``start_at`` onward."""
-        dialect_name = (
-            self.db.bind.dialect.name
-            if self.db.bind is not None
-            else "postgresql"
-        )
+        dialect_name = self.db.bind.dialect.name if self.db.bind is not None else "postgresql"
         if dialect_name == "sqlite":
             activity_day = func.date(Scan.created_at).label("activity_day")
         else:
@@ -125,10 +111,10 @@ class AnalyticsRepository:
             if isinstance(raw_day, datetime):
                 day_dt = raw_day
             elif isinstance(raw_day, date):
-                day_dt = datetime.combine(raw_day, time.min, tzinfo=timezone.utc)
+                day_dt = datetime.combine(raw_day, time.min, tzinfo=UTC)
             else:
                 parsed_date = date.fromisoformat(str(raw_day))
-                day_dt = datetime.combine(parsed_date, time.min, tzinfo=timezone.utc)
+                day_dt = datetime.combine(parsed_date, time.min, tzinfo=UTC)
             results.append(
                 (
                     day_dt,

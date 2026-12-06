@@ -1,5 +1,7 @@
 """Authenticated scan analytics endpoints."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -10,11 +12,12 @@ from app.repositories.analytics_repository import AnalyticsRepository
 from app.schemas.analytics import ScanAnalyticsRead
 from app.services.analytics_service import AnalyticsService
 
-
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
 
-def get_analytics_service(db: Session = Depends(get_db)) -> AnalyticsService:
+def get_analytics_service(
+    db: Annotated[Session, Depends(get_db)],
+) -> AnalyticsService:
     """Build the analytics service using the request-scoped database session."""
     return AnalyticsService(AnalyticsRepository(db))
 
@@ -29,8 +32,8 @@ def get_analytics_service(db: Session = Depends(get_db)) -> AnalyticsService:
     ),
 )
 def get_scan_analytics(
-    current_user: User = Depends(get_current_user),
-    service: AnalyticsService = Depends(get_analytics_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AnalyticsService, Depends(get_analytics_service)],
 ) -> ScanAnalyticsRead:
     """Return scan counts, confidence statistics, and recent daily activity."""
     return service.get_user_analytics(current_user.id)

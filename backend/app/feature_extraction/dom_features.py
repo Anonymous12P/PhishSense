@@ -2,7 +2,6 @@
 
 import ipaddress
 import re
-from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup, Tag
@@ -57,9 +56,7 @@ class DOMFeatureExtractor:
             "hidden_inputs": len(
                 soup.find_all("input", attrs={"type": re.compile(r"^hidden$", re.IGNORECASE)})
             ),
-            "empty_action_forms": sum(
-                not str(form.get("action", "")).strip() for form in forms
-            ),
+            "empty_action_forms": sum(not str(form.get("action", "")).strip() for form in forms),
             "external_action_forms": sum(
                 self._is_external(str(form.get("action", "")), base_url, origin)
                 for form in forms
@@ -70,8 +67,7 @@ class DOMFeatureExtractor:
                 self._is_external(target, base_url, origin) for target in link_targets
             ),
             "internal_links": sum(
-                self._is_internal(target, base_url, origin)
-                for target in link_targets
+                self._is_internal(target, base_url, origin) for target in link_targets
             ),
             "ip_links": sum(self._has_ip_host(target, base_url) for target in link_targets),
             "suspicious_link_text": self._count_suspicious_link_text(links),
@@ -97,9 +93,10 @@ class DOMFeatureExtractor:
         """Count forms with a password control or login-related identifiers."""
         count = 0
         for form in forms:
-            has_password = form.find(
-                "input", attrs={"type": re.compile(r"^password$", re.IGNORECASE)}
-            ) is not None
+            has_password = (
+                form.find("input", attrs={"type": re.compile(r"^password$", re.IGNORECASE)})
+                is not None
+            )
             identifiers = " ".join(
                 str(form.get(attribute, ""))
                 for attribute in ("id", "name", "class", "autocomplete")
@@ -113,20 +110,14 @@ class DOMFeatureExtractor:
     def _count_suspicious_link_text(self, links: list[Tag]) -> int:
         """Count links whose visible text contains a suspicious term."""
         return sum(
-            any(
-                term in link.get_text(" ", strip=True).lower()
-                for term in self._SUSPICIOUS_TERMS
-            )
+            any(term in link.get_text(" ", strip=True).lower() for term in self._SUSPICIOUS_TERMS)
             for link in links
         )
 
     def _count_obfuscated_scripts(self, scripts: list[Tag]) -> int:
         """Count scripts containing common obfuscation indicators."""
         return sum(
-            any(
-                pattern.search(script.get_text())
-                for pattern in self._OBFUSCATION_PATTERNS
-            )
+            any(pattern.search(script.get_text()) for pattern in self._OBFUSCATION_PATTERNS)
             for script in scripts
         )
 
@@ -154,8 +145,8 @@ class DOMFeatureExtractor:
     def _has_favicon(self, soup: BeautifulSoup) -> bool:
         """Return whether the document declares an icon link."""
         for link in soup.find_all("link", href=True):
-            rel = link.get("rel", [])
-            rel_values = rel if isinstance(rel, list) else str(rel).split()
+            rel = link.get("rel")
+            rel_values = rel if isinstance(rel, list) else str(rel or "").split()
             if any("icon" in str(value).lower() for value in rel_values):
                 return True
         return False
@@ -176,8 +167,7 @@ class DOMFeatureExtractor:
             ("form", "action"),
         )
         return any(
-            urlsplit(urljoin(base_url, str(element.get(attribute, "")))).scheme.lower()
-            == "http"
+            urlsplit(urljoin(base_url, str(element.get(attribute, "")))).scheme.lower() == "http"
             for name, attribute in resource_attributes
             for element in soup.find_all(name)
             if element.get(attribute)

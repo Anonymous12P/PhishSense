@@ -2,12 +2,11 @@
 
 import logging
 
+from app.ml.prediction_result import PredictionResult
 from app.models.scan import Scan
 from app.models.user import User
-from app.ml.prediction_result import PredictionResult
 from app.repositories.scan_repository import ScanRepository
 from app.schemas.scan import ScanCreate
-
 
 logger = logging.getLogger("phishsense")
 
@@ -47,8 +46,7 @@ class ScanService:
             phishing_probability=prediction.phishing_probability,
             legitimate_probability=prediction.legitimate_probability,
             explanation_summary=[
-                dict(contribution)
-                for contribution in prediction.top_feature_contributions
+                dict(contribution) for contribution in prediction.top_feature_contributions
             ],
         )
         scan = self.create_scan(current_user, scan_data)

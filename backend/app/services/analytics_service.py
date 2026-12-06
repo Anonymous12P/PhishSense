@@ -1,7 +1,7 @@
 """Business logic for assembling user scan analytics."""
 
 import logging
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.repositories.analytics_repository import AnalyticsRepository
 from app.schemas.analytics import (
@@ -9,7 +9,6 @@ from app.schemas.analytics import (
     DailyScanActivity,
     ScanAnalyticsRead,
 )
-
 
 LOGGER = logging.getLogger("phishsense")
 
@@ -26,9 +25,9 @@ class AnalyticsService:
         today: date | None = None,
     ) -> ScanAnalyticsRead:
         """Return summary statistics and the last seven UTC calendar days."""
-        current_date = today or datetime.now(timezone.utc).date()
+        current_date = today or datetime.now(UTC).date()
         first_day = current_date - timedelta(days=6)
-        start_at = datetime.combine(first_day, time.min, tzinfo=timezone.utc)
+        start_at = datetime.combine(first_day, time.min, tzinfo=UTC)
 
         summary = self.repository.get_user_summary(user_id)
         daily_rows = self.repository.get_daily_activity(user_id, start_at)

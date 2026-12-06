@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from numbers import Real
 from typing import Any
 
-
 URL_FEATURE_ORDER = (
     "url_length",
     "domain_length",
@@ -53,9 +52,7 @@ DOM_FEATURE_ORDER = (
     "suspicious_js_events",
 )
 EMBEDDING_SIZE = 512
-EMBEDDING_FEATURE_ORDER = tuple(
-    f"embedding_{index}" for index in range(EMBEDDING_SIZE)
-)
+EMBEDDING_FEATURE_ORDER = tuple(f"embedding_{index}" for index in range(EMBEDDING_SIZE))
 FEATURE_ORDER = URL_FEATURE_ORDER + DOM_FEATURE_ORDER + EMBEDDING_FEATURE_ORDER
 
 

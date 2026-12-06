@@ -1,11 +1,11 @@
 """Dependencies for the URL prediction endpoint."""
 
 import asyncio
-from collections.abc import Generator
-from functools import lru_cache
 import ipaddress
 import socket
 import time
+from collections.abc import Generator
+from functools import lru_cache
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -181,9 +181,8 @@ def validate_public_target(url: str) -> None:
         raise ValueError("URLs containing embedded credentials are not allowed")
 
     normalized_hostname = hostname.rstrip(".").lower()
-    if (
-        normalized_hostname == "localhost"
-        or normalized_hostname.endswith((".localhost", ".local", ".internal"))
+    if normalized_hostname == "localhost" or normalized_hostname.endswith(
+        (".localhost", ".local", ".internal")
     ):
         raise ValueError("URLs targeting local or internal hosts are not allowed")
 
@@ -198,9 +197,7 @@ def validate_public_target(url: str) -> None:
 
     addresses = {
         ipaddress.ip_address(
-            address.split("%", maxsplit=1)[0]
-            if isinstance(address, str)
-            else address
+            address.split("%", maxsplit=1)[0] if isinstance(address, str) else address
         )
         for _, _, _, _, sockaddr in address_results
         for address in (sockaddr[0],)

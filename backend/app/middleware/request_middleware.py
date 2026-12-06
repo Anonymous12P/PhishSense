@@ -5,8 +5,10 @@ from uuid import uuid4
 
 from app.core.logger import setup_logging
 
-
-ASGIApp = Callable[[dict[str, Any], Callable[..., Awaitable[None]], Callable[..., Awaitable[None]]], Awaitable[None]]
+ASGIApp = Callable[
+    [dict[str, Any], Callable[..., Awaitable[None]], Callable[..., Awaitable[None]]],
+    Awaitable[None],
+]
 
 
 class RequestMiddleware:

@@ -1,16 +1,15 @@
 """Brand impersonation detection combining OpenCLIP visual matching, site identity text, and domain checks."""
 
-from dataclasses import dataclass
 import logging
 import math
 import re
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
 from app.core.logger import LOGGER_NAME
 from app.feature_extraction.visual_features import VisualFeatureExtractor
-
 
 LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -64,8 +63,23 @@ BRAND_PROFILES: tuple[BrandProfile, ...] = (
             "visualstudio.com",
             "windows.net",
         ),
-        host_tokens=("microsoft", "micros0ft", "office365", "outlook", "ms-security", "ms-login", "onedrive"),
-        text_aliases=("microsoft", "microsoft 365", "outlook", "office 365", "microsoft security", "microsoft account"),
+        host_tokens=(
+            "microsoft",
+            "micros0ft",
+            "office365",
+            "outlook",
+            "ms-security",
+            "ms-login",
+            "onedrive",
+        ),
+        text_aliases=(
+            "microsoft",
+            "microsoft 365",
+            "outlook",
+            "office 365",
+            "microsoft security",
+            "microsoft account",
+        ),
         clip_prompt="a Microsoft login webpage displaying the four-square Microsoft logo and sign in form",
     ),
     BrandProfile(
@@ -156,8 +170,12 @@ BRAND_PROFILES: tuple[BrandProfile, ...] = (
     ),
 )
 
-_NEUTRAL_PROMPT = "a generic informational website article or plain page without any company login branding"
-_ALL_PROMPTS: tuple[str, ...] = tuple(profile.clip_prompt for profile in BRAND_PROFILES) + (_NEUTRAL_PROMPT,)
+_NEUTRAL_PROMPT = (
+    "a generic informational website article or plain page without any company login branding"
+)
+_ALL_PROMPTS: tuple[str, ...] = tuple(profile.clip_prompt for profile in BRAND_PROFILES) + (
+    _NEUTRAL_PROMPT,
+)
 
 # Phrases where mentioning another company is normal OAuth federation or editorial attribution.
 _OAUTH_ATTRIBUTION_RE = re.compile(
@@ -394,9 +412,7 @@ class BrandImpersonationDetector:
                 f"Domain '{hostname}' does not match official {best_brand.name} domains"
             )
             if has_credential_form:
-                evidence.append(
-                    f"Credential input combined with {best_brand.name} impersonation"
-                )
+                evidence.append(f"Credential input combined with {best_brand.name} impersonation")
             brand_risk = min(
                 1.0,
                 0.62 + 0.25 * best_score + (0.15 if has_credential_form else 0.0),

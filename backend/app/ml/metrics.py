@@ -7,7 +7,6 @@ from typing import TypedDict
 
 from app.core.logger import LOGGER_NAME
 
-
 logger = logging.getLogger(LOGGER_NAME)
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REPORTS_DIR = BACKEND_ROOT / "reports"
@@ -38,9 +37,7 @@ class MetricsWriter:
         report_path = self.reports_dir / "classification_report.txt"
 
         json_metrics = {
-            key: value
-            for key, value in metrics.items()
-            if key != "classification_report"
+            key: value for key, value in metrics.items() if key != "classification_report"
         }
         with metrics_path.open("w", encoding="utf-8") as metrics_file:
             json.dump(json_metrics, metrics_file, indent=2, allow_nan=False)

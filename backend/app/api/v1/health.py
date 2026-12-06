@@ -7,7 +7,6 @@ from app.core.lifespan import check_database_readiness
 from app.core.settings import get_settings
 from app.ml.model_loader import ModelLoader
 
-
 router = APIRouter()
 
 
@@ -57,11 +56,7 @@ def readiness() -> JSONResponse:
     }
     all_ready = secret_configured and database_ok and model_ok
     return JSONResponse(
-        status_code=(
-            status.HTTP_200_OK
-            if all_ready
-            else status.HTTP_503_SERVICE_UNAVAILABLE
-        ),
+        status_code=(status.HTTP_200_OK if all_ready else status.HTTP_503_SERVICE_UNAVAILABLE),
         content={
             "status": "ready" if all_ready else "not_ready",
             "service": settings.app_name,

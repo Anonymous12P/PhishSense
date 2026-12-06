@@ -69,8 +69,7 @@ class DatasetDownloader:
                 csv_members = [
                     member
                     for member in archive.infolist()
-                    if not member.is_dir()
-                    and member.filename.lower().endswith(".csv")
+                    if not member.is_dir() and member.filename.lower().endswith(".csv")
                 ]
 
                 if not csv_members:
@@ -80,9 +79,7 @@ class DatasetDownloader:
                     shutil.copyfileobj(source, target)
 
         except (OSError, zipfile.BadZipFile) as exc:
-            raise ValueError(
-                "Downloaded Tranco file is not a valid CSV archive"
-            ) from exc
+            raise ValueError("Downloaded Tranco file is not a valid CSV archive") from exc
 
         logger.info("Extracted Tranco dataset to %s", csv_path)
         return csv_path
@@ -102,9 +99,7 @@ class DatasetDownloader:
 
         request = urllib.request.Request(
             url,
-            headers={
-                "User-Agent": "Mozilla/5.0"
-            },
+            headers={"User-Agent": "Mozilla/5.0"},
         )
 
         try:

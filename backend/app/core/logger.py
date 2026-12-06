@@ -1,7 +1,6 @@
 import logging
 import sys
 
-
 LOGGER_NAME = "phishsense"
 LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 _HANDLER_MARKER = "_phishsense_console_handler"
@@ -34,11 +33,7 @@ def setup_logging(level: str | int | None = None) -> logging.Logger:
 
     # Reuse the existing application console handler when setup runs again.
     console_handler = next(
-        (
-            handler
-            for handler in logger.handlers
-            if getattr(handler, _HANDLER_MARKER, False)
-        ),
+        (handler for handler in logger.handlers if getattr(handler, _HANDLER_MARKER, False)),
         None,
     )
 

@@ -1,14 +1,14 @@
 """Generate SHAP explanations and reports for the PhishSense classifier."""
 
 import csv
-from functools import lru_cache
 import logging
 import math
 import random
-from time import perf_counter
 from collections.abc import Sequence
+from functools import lru_cache
 from numbers import Real
 from pathlib import Path
+from time import perf_counter
 from typing import Any, TypedDict
 
 import numpy as np
@@ -19,12 +19,9 @@ from app.core.logger import LOGGER_NAME
 from app.ml.feature_fusion import FEATURE_ORDER
 from app.ml.model_loader import ModelLoader
 
-
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = BACKEND_ROOT / "models" / "phishing_xgboost.json"
-DEFAULT_DATASET_PATH = (
-    BACKEND_ROOT / "datasets" / "processed" / "processed_dataset.csv"
-)
+DEFAULT_DATASET_PATH = BACKEND_ROOT / "datasets" / "processed" / "processed_dataset.csv"
 DEFAULT_OUTPUT_DIR = BACKEND_ROOT / "reports"
 LOGGER = logging.getLogger(LOGGER_NAME)
 _FEATURE_NAMES = list(FEATURE_ORDER)
@@ -105,9 +102,7 @@ class ShapExplainer:
                 )
             classes = np.asarray(model.classes_)
             if classes.shape != (2,) or set(classes.tolist()) != {0, 1}:
-                raise ValueError(
-                    "The saved model must contain binary classes 0 and 1"
-                )
+                raise ValueError("The saved model must contain binary classes 0 and 1")
             self._model = model
         return self._model
 
@@ -134,9 +129,7 @@ class ShapExplainer:
                 if reader.fieldnames is None:
                     raise ValueError("Dataset header is missing")
 
-                missing_features = [
-                    name for name in FEATURE_ORDER if name not in reader.fieldnames
-                ]
+                missing_features = [name for name in FEATURE_ORDER if name not in reader.fieldnames]
                 if missing_features:
                     raise ValueError(
                         "Dataset is missing required feature columns: "
@@ -182,13 +175,11 @@ class ShapExplainer:
                 value = float(raw_value)
             except ValueError as exc:
                 raise ValueError(
-                    f"Invalid value for feature {feature!r} on dataset "
-                    f"row {row_number}"
+                    f"Invalid value for feature {feature!r} on dataset " f"row {row_number}"
                 ) from exc
             if math.isinf(value):
                 raise ValueError(
-                    f"Infinite value for feature {feature!r} on dataset "
-                    f"row {row_number}"
+                    f"Infinite value for feature {feature!r} on dataset " f"row {row_number}"
                 )
             values.append(value)
         return values
@@ -315,9 +306,7 @@ class ShapExplainer:
                 "value": float(features[0, index]),
                 "shap_value": float(shap_values[index]),
                 "direction": (
-                    "toward_phishing"
-                    if shap_values[index] >= 0
-                    else "toward_legitimate"
+                    "toward_phishing" if shap_values[index] >= 0 else "toward_legitimate"
                 ),
             }
             for index in top_indices
@@ -353,8 +342,7 @@ class ShapExplainer:
                 array = array.reshape(1, -1)
             if array.shape != (1, _EXPECTED_FEATURE_COUNT):
                 raise ValueError(
-                    f"Expected {_EXPECTED_FEATURE_COUNT} features; "
-                    f"received shape {array.shape}"
+                    f"Expected {_EXPECTED_FEATURE_COUNT} features; " f"received shape {array.shape}"
                 )
             if np.isinf(array).any() or (not allow_nan and np.isnan(array).any()):
                 raise ValueError("Feature vector contains non-finite values")
@@ -362,8 +350,7 @@ class ShapExplainer:
 
         if len(feature_vector) != _EXPECTED_FEATURE_COUNT:
             raise ValueError(
-                f"Expected {_EXPECTED_FEATURE_COUNT} features; "
-                f"received {len(feature_vector)}"
+                f"Expected {_EXPECTED_FEATURE_COUNT} features; " f"received {len(feature_vector)}"
             )
         values: list[float] = []
         for index, value in enumerate(feature_vector):
@@ -391,30 +378,23 @@ class ShapExplainer:
                     ) from exc
                 self._explainer = shap.TreeExplainer(self._model)
             else:
-                self._explainer = _load_cached_tree_explainer(
-                    str(self.model_path.resolve())
-                )
+                self._explainer = _load_cached_tree_explainer(str(self.model_path.resolve()))
         raw_values = self._explainer.shap_values(features)
         if isinstance(raw_values, list):
             if len(raw_values) != 2:
-                raise ValueError(
-                    "Expected SHAP values for exactly two model classes"
-                )
+                raise ValueError("Expected SHAP values for exactly two model classes")
             values = np.asarray(raw_values[1], dtype=np.float64)
         else:
             values = np.asarray(raw_values, dtype=np.float64)
             if values.ndim == 3:
                 if values.shape[2] != 2:
-                    raise ValueError(
-                        "Expected SHAP values for exactly two model classes"
-                    )
+                    raise ValueError("Expected SHAP values for exactly two model classes")
                 values = values[:, :, 1]
 
         expected_shape = (features.shape[0], _EXPECTED_FEATURE_COUNT)
         if values.shape != expected_shape:
             raise ValueError(
-                f"Expected SHAP values with shape {expected_shape}; "
-                f"received {values.shape}"
+                f"Expected SHAP values with shape {expected_shape}; " f"received {values.shape}"
             )
         return values
 

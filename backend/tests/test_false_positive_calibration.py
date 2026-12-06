@@ -1,7 +1,5 @@
 """Regression tests ensuring legitimate sites do not false-positive while phishing stays caught."""
 
-from pathlib import Path
-
 from app.feature_extraction.dom_features import DOMFeatureExtractor
 from app.feature_extraction.url_features import URLFeatureExtractor
 from app.ml.decision_fusion import DecisionFusionEngine
@@ -60,8 +58,14 @@ def test_official_brand_logins_and_deep_urls_classify_safe() -> None:
     )
     for url, title in (
         ("https://github.com/login", "Sign in to GitHub"),
-        ("https://login.microsoftonline.com/common/oauth2/v2.0/authorize", "Sign in to your account"),
-        ("https://accounts.google.com/v3/signin/identifier?flowName=GlifWebSignIn", "Sign in - Google Accounts"),
+        (
+            "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+            "Sign in to your account",
+        ),
+        (
+            "https://accounts.google.com/v3/signin/identifier?flowName=GlifWebSignIn",
+            "Sign in - Google Accounts",
+        ),
         ("https://www.paypal.com/signin", "Log in to your PayPal account"),
     ):
         brand, beh, _ocr, decision = _run_pipeline(
@@ -189,7 +193,9 @@ def test_amazon_ecommerce_dynamic_scripts_iframes_and_forms_classify_safe() -> N
         + "".join(f"<a href='/dp/B0000{i}'>Product {i}</a>" for i in range(40))
         + "".join(f"<img src='https://m.media-amazon.com/images/I/{i}.jpg'/>" for i in range(10))
         + "<iframe src='https://aax-us-iad.amazon.com/x' width='0' height='0' style='display:none'></iframe>"
-        + "<script type='application/json'>" + ("A" * 160) + "</script>"
+        + "<script type='application/json'>"
+        + ("A" * 160)
+        + "</script>"
         + "<script src='https://images-na.ssl-images-amazon.com/images/I/ui.js'></script>"
         + "<script>document.addEventListener('keydown',()=>{});const x=atob('aGk=');</script>"
         "</body></html>"

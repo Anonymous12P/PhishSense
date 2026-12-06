@@ -1,15 +1,14 @@
 """Lightweight in-memory sliding-window rate limiting dependencies."""
 
-from collections import defaultdict, deque
 import logging
 import threading
 import time
+from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request, status
 
 from app.core.logger import LOGGER_NAME
 from app.core.settings import get_settings
-
 
 LOGGER = logging.getLogger(LOGGER_NAME)
 

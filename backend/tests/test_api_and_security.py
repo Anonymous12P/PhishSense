@@ -1,14 +1,13 @@
 """Comprehensive Sprint 4 tests for auth, security, persistence, analytics, and error handling."""
 
 from collections.abc import Generator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
-from fastapi.testclient import TestClient
-from jose import jwt
+import jwt
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -40,7 +39,6 @@ from app.services.analytics_service import AnalyticsService
 from app.services.auth_service import AuthenticationService
 from app.services.scan_service import ScanService
 
-
 TEST_SECRET_KEY = "test-secret-key-at-least-32-characters-long"
 
 
@@ -53,7 +51,9 @@ def db_session() -> Generator[Session, None, None]:
         poolclass=StaticPool,
     )
     Base.metadata.create_all(bind=engine)
-    TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+    TestingSession = sessionmaker(
+        bind=engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
     session = TestingSession()
     try:
         yield session
@@ -215,21 +215,27 @@ def test_jwt_validation_and_inactive_user_blocked(
     assert client.get("/api/v1/auth/me").status_code == 401
 
     # Tampered token -> 401
-    assert client.get(
-        "/api/v1/auth/me",
-        headers={"Authorization": "Bearer invalid.jwt.token"},
-    ).status_code == 401
+    assert (
+        client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": "Bearer invalid.jwt.token"},
+        ).status_code
+        == 401
+    )
 
     # Expired token -> 401
     expired = jwt.encode(
-        {"sub": "alice", "exp": datetime.now(timezone.utc) - timedelta(minutes=5)},
+        {"sub": "alice", "exp": datetime.now(UTC) - timedelta(minutes=5)},
         TEST_SECRET_KEY,
         algorithm="HS256",
     )
-    assert client.get(
-        "/api/v1/auth/me",
-        headers={"Authorization": f"Bearer {expired}"},
-    ).status_code == 401
+    assert (
+        client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {expired}"},
+        ).status_code
+        == 401
+    )
 
     # Deactivate user -> both existing token and new login are rejected with 403
     user = UserRepository(db_session).get_by_username("alice")
@@ -254,7 +260,9 @@ def test_missing_secret_key_returns_500_without_leaking_details(
 ) -> None:
     _register_and_login(client)
     monkeypatch.delenv("SECRET_KEY", raising=False)
-    monkeypatch.setattr("app.core.settings.Settings.model_config", {**get_settings().model_config, "env_file": ()})
+    monkeypatch.setattr(
+        "app.core.settings.Settings.model_config", {**get_settings().model_config, "env_file": ()}
+    )
     get_settings.cache_clear()
 
     resp = client.post(

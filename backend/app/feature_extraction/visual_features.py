@@ -1,17 +1,17 @@
 """Generate normalized CLIP embeddings from captured webpage screenshots."""
 
+import logging
+from collections.abc import Callable
 from functools import lru_cache
 from io import BytesIO
-import logging
 from pathlib import Path
-from typing import Any, Callable, TypedDict
+from typing import Any, TypedDict
 
 import numpy as np
 import torch
 from PIL import Image, UnidentifiedImageError
 
 from app.core.logger import LOGGER_NAME
-
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -66,7 +66,9 @@ def _load_model(device_name: str) -> tuple[Any, Callable[[Image.Image], Any]]:
 
 
 @lru_cache(maxsize=16)
-def _encode_prompts_cached(device_name: str, prompts: tuple[str, ...]) -> tuple[tuple[float, ...], ...]:
+def _encode_prompts_cached(
+    device_name: str, prompts: tuple[str, ...]
+) -> tuple[tuple[float, ...], ...]:
     """Encode and normalize CLIP text prompts once per prompt tuple."""
     import open_clip
 
@@ -155,10 +157,7 @@ class VisualFeatureExtractor:
                     keepdim=True,
                 ).clamp_min(1e-12)
             embedding_array = (
-                image_features.squeeze(0)
-                .detach()
-                .to(device="cpu", dtype=torch.float32)
-                .numpy()
+                image_features.squeeze(0).detach().to(device="cpu", dtype=torch.float32).numpy()
             )
         except Exception as exc:
             raise RuntimeError("Could not generate a CLIP screenshot embedding") from exc

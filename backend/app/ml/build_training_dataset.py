@@ -19,7 +19,6 @@ from app.dataset.validator import DatasetValidator
 from app.ml.dataset_builder import DatasetBuilder, filter_usable_dataset
 from app.ml.dataset_runner import DatasetBuildStats, DatasetRunner
 
-
 logger = logging.getLogger(LOGGER_NAME)
 SOURCE_NAMES = {
     "phishtank": "PhishTank",
@@ -151,9 +150,7 @@ class TrainingDatasetPipeline:
                 ) as cleaned_file:
                     reader = csv.DictReader(cleaned_file)
                     if reader.fieldnames is None or "url" not in reader.fieldnames:
-                        raise ValueError(
-                            f"{SOURCE_NAMES[source]} cleaned CSV has no url column"
-                        )
+                        raise ValueError(f"{SOURCE_NAMES[source]} cleaned CSV has no url column")
                     for row_number, row in enumerate(reader, start=2):
                         url = (row.get("url") or "").strip()
                         if not self.validator.validate(url):
@@ -183,8 +180,7 @@ class TrainingDatasetPipeline:
             samples.extend(legitimate_samples)
             if len(samples) != TARGET_DATASET_SIZE:
                 raise RuntimeError(
-                    f"Balanced sample has {len(samples)} rows; "
-                    f"expected {TARGET_DATASET_SIZE}"
+                    f"Balanced sample has {len(samples)} rows; " f"expected {TARGET_DATASET_SIZE}"
                 )
             phishing_count = sum(sample["label"] == "1" for sample in samples)
             legitimate_count = sum(sample["label"] == "0" for sample in samples)
@@ -201,8 +197,7 @@ class TrainingDatasetPipeline:
                 writer = csv.writer(output_file)
                 writer.writerow(("url", "label", "source"))
                 writer.writerows(
-                    (sample["url"], sample["label"], sample["source"])
-                    for sample in samples
+                    (sample["url"], sample["label"], sample["source"]) for sample in samples
                 )
             logger.info("Merged dataset contains %s URLs", len(samples))
             logger.info("Wrote balanced %s-URL manifest to %s", len(samples), self.urls_path)
@@ -274,9 +269,7 @@ class TrainingDatasetPipeline:
             database_path = Path(temp_dir) / "seen_urls.sqlite3"
             connection = sqlite3.connect(database_path)
             try:
-                connection.execute(
-                    "CREATE TABLE seen_urls (url TEXT PRIMARY KEY) WITHOUT ROWID"
-                )
+                connection.execute("CREATE TABLE seen_urls (url TEXT PRIMARY KEY) WITHOUT ROWID")
                 connection.executemany(
                     "INSERT OR IGNORE INTO seen_urls (url) VALUES (?)",
                     ((sample["url"],) for sample in selected_phishing),
@@ -307,10 +300,7 @@ class TrainingDatasetPipeline:
                             continue
 
                         normalized_url = self.cleaner.normalize_url(row[1], "tranco")
-                        if (
-                            normalized_url is None
-                            or not self.validator.validate(normalized_url)
-                        ):
+                        if normalized_url is None or not self.validator.validate(normalized_url):
                             continue
                         inserted = connection.execute(
                             "INSERT OR IGNORE INTO seen_urls (url) VALUES (?)",
@@ -380,8 +370,7 @@ class TrainingDatasetPipeline:
             stats = await runner.build_dataset()
             if not self.training_dataset_path.is_file():
                 raise FileNotFoundError(
-                    "DatasetRunner completed without creating "
-                    f"{self.training_dataset_path}"
+                    "DatasetRunner completed without creating " f"{self.training_dataset_path}"
                 )
             self.build_stats = stats
             logger.info("Processed       : %s", stats["processed"])

@@ -35,12 +35,12 @@ class ModelEvaluator:
         positive_index = int(positive_indices[0])
 
         predictions = np.asarray(model.predict(features), dtype=np.int64)
-        probabilities = np.asarray(model.predict_proba(features), dtype=np.float64)[:, positive_index]
+        probabilities = np.asarray(model.predict_proba(features), dtype=np.float64)[
+            :, positive_index
+        ]
         return {
             "accuracy": float(accuracy_score(labels, predictions)),
-            "precision": float(
-                precision_score(labels, predictions, zero_division=0)
-            ),
+            "precision": float(precision_score(labels, predictions, zero_division=0)),
             "recall": float(recall_score(labels, predictions, zero_division=0)),
             "f1_score": float(f1_score(labels, predictions, zero_division=0)),
             "roc_auc": float(roc_auc_score(labels, probabilities)),
@@ -48,7 +48,9 @@ class ModelEvaluator:
                 labels,
                 predictions,
                 labels=[0, 1],
-            ).astype(int).tolist(),
+            )
+            .astype(int)
+            .tolist(),
             "classification_report": classification_report(
                 labels,
                 predictions,

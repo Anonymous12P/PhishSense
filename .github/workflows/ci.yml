@@ -33,6 +33,9 @@ jobs:
       - name: Check formatting with Black
         run: black --check app tests
 
+      - name: Run mypy type check
+        run: mypy app
+
       - name: Verify Python bytecode compilation
         run: python -m compileall -q app tests train_model.py
 

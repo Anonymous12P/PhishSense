@@ -2,13 +2,13 @@
 Train and evaluate the PhishSense XGBoost phishing classifier.
 """
 
-from collections import Counter
 import csv
 import json
 import logging
+import random
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-import random
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -26,18 +26,9 @@ logger = logging.getLogger(LOGGER_NAME)
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_DATASET_PATH = (
-    BACKEND_ROOT
-    / "datasets"
-    / "processed"
-    / "processed_dataset.csv"
-)
+DEFAULT_DATASET_PATH = BACKEND_ROOT / "datasets" / "processed" / "processed_dataset.csv"
 
-DEFAULT_MODEL_PATH = (
-    BACKEND_ROOT
-    / "models"
-    / "phishing_xgboost.json"
-)
+DEFAULT_MODEL_PATH = BACKEND_ROOT / "models" / "phishing_xgboost.json"
 
 # Downweight URL lexical formatting features that reflect Tranco apex-domain
 # normalization (path_length == 1, no query, minimal dots/slashes/special_chars)
@@ -147,16 +138,10 @@ class XGBoostTrainer:
             if reader.fieldnames is None:
                 raise ValueError("Dataset header missing.")
 
-            missing = [
-                f
-                for f in FEATURE_ORDER
-                if f not in reader.fieldnames
-            ]
+            missing = [f for f in FEATURE_ORDER if f not in reader.fieldnames]
 
             if missing:
-                raise ValueError(
-                    f"Missing feature columns: {missing}"
-                )
+                raise ValueError(f"Missing feature columns: {missing}")
 
             for row in reader:
                 total_rows += 1
@@ -204,14 +189,8 @@ class XGBoostTrainer:
         logger.info("Samples : %d", len(y))
         logger.info("Features: %d", len(FEATURE_ORDER))
         logger.info("Domains : %d unique hosts", len(set(groups)))
-        logger.info(
-            "Benign : %d",
-            int(np.sum(y == 0))
-        )
-        logger.info(
-            "Phishing : %d",
-            int(np.sum(y == 1))
-        )
+        logger.info("Benign : %d", int(np.sum(y == 0)))
+        logger.info("Phishing : %d", int(np.sum(y == 1)))
 
         if return_urls:
             return X, y, group_array, urls
@@ -345,9 +324,7 @@ class XGBoostTrainer:
             y_test,
         )
 
-        metrics_path, report_path = (
-            self.metrics_writer.write(metrics)
-        )
+        metrics_path, report_path = self.metrics_writer.write(metrics)
 
         ##########################################################
         # Save Feature Importance
@@ -358,13 +335,11 @@ class XGBoostTrainer:
         for feature, score in zip(
             FEATURE_ORDER,
             model.feature_importances_,
+            strict=True,
         ):
             importance[feature] = float(score)
 
-        importance_path = (
-            self.model_path.parent
-            / "feature_importance.json"
-        )
+        importance_path = self.model_path.parent / "feature_importance.json"
 
         with importance_path.open(
             "w",
@@ -376,9 +351,7 @@ class XGBoostTrainer:
                 indent=4,
             )
 
-        logger.info(
-            "Feature importance saved."
-        )
+        logger.info("Feature importance saved.")
 
         ##########################################################
 

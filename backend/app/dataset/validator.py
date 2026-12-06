@@ -17,7 +17,7 @@ class DatasetValidator:
             hostname = parsed.hostname
             if parsed.scheme.lower() not in {"http", "https"} or not hostname:
                 return False
-            parsed.port
+            _ = parsed.port
         except ValueError:
             return False
 

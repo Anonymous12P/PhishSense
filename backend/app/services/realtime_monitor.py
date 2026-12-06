@@ -1,11 +1,11 @@
 """Per-tab scan timeline tracking, live snapshots, and ScanHistory persistence."""
 
 import base64
-from collections import defaultdict, deque
-from datetime import datetime, timezone
-from io import BytesIO
 import logging
 import threading
+from collections import defaultdict, deque
+from datetime import UTC, datetime
+from io import BytesIO
 from typing import Any
 
 from PIL import Image, UnidentifiedImageError
@@ -23,16 +23,15 @@ from app.schemas.realtime import (
     TimelineEventRead,
 )
 
-
 LOGGER = logging.getLogger(LOGGER_NAME)
 
 
 def _ensure_utc(value: datetime | None) -> datetime:
     if value is None:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def build_screenshot_preview(image_bytes: bytes) -> str | None:
@@ -129,7 +128,11 @@ class RealtimeMonitorService:
             if scan_number == 1 or (prev_snapshot and prev_snapshot.get("url") != url):
                 _append_milestone("Website Opened")
 
-            if trigger_reason and scan_number > 1 and trigger_reason not in {"initial_load", "manual"}:
+            if (
+                trigger_reason
+                and scan_number > 1
+                and trigger_reason not in {"initial_load", "manual"}
+            ):
                 _append_milestone(trigger_reason.replace("_", " ").title())
 
             if has_credential_form and trigger_reason != "login_form_injected":
@@ -226,7 +229,7 @@ class RealtimeMonitorService:
         db: Session | None = None,
     ) -> TimelineEventRead:
         """Record a non-scan monitoring event (DOM mutation, override, offline notice)."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         event = TimelineEventRead(
             tab_id=payload.tab_id,
             session_id=payload.session_id,
@@ -333,12 +336,16 @@ class RealtimeMonitorService:
             scan_count=scan_count,
             latest_prediction=snapshot.get("latest_prediction")
             or (latest_scan.prediction if latest_scan else None),
-            latest_risk_score=snapshot.get("latest_risk_score")
-            if snapshot.get("latest_risk_score") is not None
-            else (latest_scan.risk_score if latest_scan else None),
-            latest_confidence=snapshot.get("latest_confidence")
-            if snapshot.get("latest_confidence") is not None
-            else (latest_scan.confidence if latest_scan else None),
+            latest_risk_score=(
+                snapshot.get("latest_risk_score")
+                if snapshot.get("latest_risk_score") is not None
+                else (latest_scan.risk_score if latest_scan else None)
+            ),
+            latest_confidence=(
+                snapshot.get("latest_confidence")
+                if snapshot.get("latest_confidence") is not None
+                else (latest_scan.confidence if latest_scan else None)
+            ),
             latest_threat_level=snapshot.get("latest_threat_level"),
             detected_brand=snapshot.get("detected_brand"),
             visual_similarity_score=float(snapshot.get("visual_similarity_score", 0.0)),
@@ -362,7 +369,7 @@ class RealtimeMonitorService:
             tab_ids = list(self._events_by_tab.keys())
         summaries = [self.get_tab_timeline(tab_id, limit=30, db=db) for tab_id in tab_ids]
         summaries.sort(
-            key=lambda item: item.last_scan_at or datetime.min.replace(tzinfo=timezone.utc),
+            key=lambda item: item.last_scan_at or datetime.min.replace(tzinfo=UTC),
             reverse=True,
         )
         return summaries

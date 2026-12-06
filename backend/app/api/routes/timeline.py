@@ -1,7 +1,7 @@
 """Endpoints for per-tab real-time monitoring timelines and dynamic events."""
 
-from typing import Annotated
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
@@ -17,7 +17,6 @@ from app.schemas.realtime import (
     TimelineEventRead,
 )
 from app.services.realtime_monitor import RealtimeMonitorService
-
 
 LOGGER = logging.getLogger(LOGGER_NAME)
 router = APIRouter(prefix="/timeline", tags=["Timeline"])

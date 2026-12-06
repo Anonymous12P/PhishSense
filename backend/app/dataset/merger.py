@@ -2,12 +2,11 @@
 
 import csv
 import logging
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from app.core.logger import LOGGER_NAME
 from app.dataset.constants import CSV_FIELDS, DATASET_LABELS, PROCESSED_DATA_DIR
-
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -24,10 +23,11 @@ class DatasetMerger:
         output_path: Path | None = None,
     ) -> Path:
         """Write the merged dataset, retaining positive labels on conflicts."""
-        paths = list(cleaned_paths) if cleaned_paths is not None else [
-            self.processed_dir / f"{source}_clean.csv"
-            for source in DATASET_LABELS
-        ]
+        paths = (
+            list(cleaned_paths)
+            if cleaned_paths is not None
+            else [self.processed_dir / f"{source}_clean.csv" for source in DATASET_LABELS]
+        )
         destination = Path(output_path) if output_path else self.processed_dir / "urls.csv"
         destination.parent.mkdir(parents=True, exist_ok=True)
 

@@ -1,13 +1,12 @@
 """Reusable password hashing and JWT access-token utilities."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from jose import jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.core.settings import get_settings
-
 
 password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -26,9 +25,7 @@ def _require_secret_key() -> tuple[str, str]:
     """Return the configured JWT signing key and algorithm or raise RuntimeError."""
     settings = get_settings()
     if not settings.secret_key:
-        raise RuntimeError(
-            "SECRET_KEY must be configured before handling access tokens."
-        )
+        raise RuntimeError("SECRET_KEY must be configured before handling access tokens.")
     return settings.secret_key, settings.algorithm
 
 
@@ -38,16 +35,14 @@ def create_access_token(data: dict[str, Any]) -> str:
     secret_key, algorithm = _require_secret_key()
 
     claims = data.copy()
-    claims["exp"] = datetime.now(timezone.utc) + timedelta(
-        minutes=settings.access_token_expire_minutes
-    )
+    claims["exp"] = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
     return jwt.encode(claims, secret_key, algorithm=algorithm)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
     """Decode a JWT, validating its signature and expiration claim.
 
-    Raises the ``python-jose`` JWT exceptions for malformed, invalid, or
+    Raises the ``PyJWT`` exceptions for malformed, invalid, or
     expired tokens. A missing signing key is reported as a configuration error.
     """
     secret_key, algorithm = _require_secret_key()
@@ -56,5 +51,5 @@ def decode_access_token(token: str) -> dict[str, Any]:
         token,
         secret_key,
         algorithms=[algorithm],
-        options={"require_exp": True},
+        options={"require": ["exp"]},
     )

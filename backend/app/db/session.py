@@ -3,13 +3,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.settings import get_settings
 
-
 # Load the validated application settings so the engine uses DATABASE_URL.
 settings = get_settings()
 if not settings.database_url:
-    raise RuntimeError(
-        "DATABASE_URL must be configured before the database session is used."
-    )
+    raise RuntimeError("DATABASE_URL must be configured before the database session is used.")
 
 
 # Create one application-wide engine with connection health checks enabled.

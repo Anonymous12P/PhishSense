@@ -1,5 +1,7 @@
 """Authentication endpoints for user registration and login."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -12,17 +14,18 @@ from app.schemas.auth import LoginRequest, Token
 from app.schemas.user import UserCreate, UserRead
 from app.services.auth_service import AuthenticationService
 
-
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
+def get_user_repository(
+    db: Annotated[Session, Depends(get_db)],
+) -> UserRepository:
     """Build the user repository from the request-scoped database session."""
     return UserRepository(db)
 
 
 def get_authentication_service(
-    repository: UserRepository = Depends(get_user_repository),
+    repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> AuthenticationService:
     """Build the authentication service from its repository dependency."""
     return AuthenticationService(repository)
@@ -38,7 +41,7 @@ def get_authentication_service(
 )
 def register_user(
     user_data: UserCreate,
-    service: AuthenticationService = Depends(get_authentication_service),
+    service: Annotated[AuthenticationService, Depends(get_authentication_service)],
 ) -> UserRead:
     """Register a user and return the public user representation."""
     try:
@@ -62,7 +65,7 @@ def register_user(
 )
 def login_user(
     credentials: LoginRequest,
-    service: AuthenticationService = Depends(get_authentication_service),
+    service: Annotated[AuthenticationService, Depends(get_authentication_service)],
 ) -> Token:
     """Authenticate the supplied credentials and return an access token."""
     try:
@@ -88,7 +91,7 @@ def login_user(
     description="Return the public profile for the authenticated user.",
 )
 def read_current_user(
-    current_user: User = Depends(get_current_user),
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserRead:
     """Return the authenticated user's public profile."""
     return UserRead.model_validate(current_user)

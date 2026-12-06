@@ -1,10 +1,10 @@
 """In-memory feature caching, hashing, duplicate detection, and throttling for realtime scans."""
 
-from collections import OrderedDict
-from dataclasses import dataclass
 import hashlib
 import threading
 import time
+from collections import OrderedDict
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -105,7 +105,7 @@ class ScanResultCache:
     @staticmethod
     def build_response_key(url: str, dom_hash: str, screenshot_hash: str) -> str:
         """Build deduplication key across URL, DOM state, and visible screenshot."""
-        return hashlib.sha256(f"{url}|{dom_hash}|{screenshot_hash}".encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"{url}|{dom_hash}|{screenshot_hash}".encode()).hexdigest()
 
     def get_visual_features(self, screenshot_hash: str) -> dict[str, Any] | None:
         """Return cached CLIP visual embedding payload for an identical screenshot."""

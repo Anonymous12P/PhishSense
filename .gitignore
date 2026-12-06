@@ -60,3 +60,6 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+backend/ci_test.db
+*.db

@@ -13,7 +13,6 @@ from app.schemas.prediction import ClassProbabilities, FeatureContribution
 from app.schemas.scan import ScanCreate, ScanHistoryRead, ScanRead
 from app.services.scan_service import ScanService
 
-
 router = APIRouter(prefix="/scans", tags=["Scans"])
 LOGGER = logging.getLogger("phishsense")
 
@@ -27,8 +26,8 @@ LOGGER = logging.getLogger("phishsense")
 )
 def create_scan(
     scan_data: ScanCreate,
-    current_user: User = Depends(get_current_user),
-    service: ScanService = Depends(get_scan_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ScanService, Depends(get_scan_service)],
 ) -> ScanRead:
     """Create a scan owned by the authenticated user."""
     scan = service.create_scan(current_user, scan_data)
@@ -46,10 +45,10 @@ def create_scan(
     ),
 )
 def list_scans(
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ScanService, Depends(get_scan_service)],
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
-    current_user: User = Depends(get_current_user),
-    service: ScanService = Depends(get_scan_service),
 ) -> list[ScanHistoryRead]:
     """Return the authenticated user's paginated scan history."""
     scans = service.list_scans(current_user, skip=skip, limit=limit)
@@ -66,10 +65,7 @@ def list_scans(
 def _serialize_history_entry(scan: Scan) -> ScanHistoryRead:
     """Map a persisted scan to the stable scan-history response contract."""
     probabilities = None
-    if (
-        scan.phishing_probability is not None
-        and scan.legitimate_probability is not None
-    ):
+    if scan.phishing_probability is not None and scan.legitimate_probability is not None:
         probabilities = {
             "phishing": scan.phishing_probability,
             "legitimate": scan.legitimate_probability,
@@ -85,9 +81,7 @@ def _serialize_history_entry(scan: Scan) -> ScanHistoryRead:
         prediction=scan.prediction,
         confidence=scan.confidence,
         class_probabilities=(
-            ClassProbabilities.model_validate(probabilities)
-            if probabilities is not None
-            else None
+            ClassProbabilities.model_validate(probabilities) if probabilities is not None else None
         ),
         explanation_summary=explanation_summary,
         timestamp=scan.created_at,
@@ -103,8 +97,8 @@ def _serialize_history_entry(scan: Scan) -> ScanHistoryRead:
 )
 def get_scan(
     scan_id: int,
-    current_user: User = Depends(get_current_user),
-    service: ScanService = Depends(get_scan_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ScanService, Depends(get_scan_service)],
 ) -> ScanRead:
     """Return a scan after the service verifies ownership."""
     try:
@@ -131,8 +125,8 @@ def get_scan(
 )
 def delete_scan(
     scan_id: int,
-    current_user: User = Depends(get_current_user),
-    service: ScanService = Depends(get_scan_service),
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ScanService, Depends(get_scan_service)],
 ) -> Response:
     """Delete a scan after the service verifies ownership."""
     try:

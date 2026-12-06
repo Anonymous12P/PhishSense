@@ -1,15 +1,15 @@
 """Tests for Sprint 2 real-time monitoring, caching, throttling, and timelines."""
 
 import base64
+import json
 from collections.abc import Generator
 from io import BytesIO
-import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -323,7 +323,14 @@ def test_sprint2_extension_files_and_manifest_wiring() -> None:
     assert "<all_urls>" in manifest["host_permissions"]
     content_scripts = manifest["content_scripts"][0]["js"]
     assert content_scripts == ["dom_monitor.js", "warning_overlay.js", "content.js"]
-    for name in ("dom_monitor.js", "warning_overlay.js", "timeline.js", "background.js", "content.js", "popup.js"):
+    for name in (
+        "dom_monitor.js",
+        "warning_overlay.js",
+        "timeline.js",
+        "background.js",
+        "content.js",
+        "popup.js",
+    ):
         assert (ext_dir / name).is_file()
 
     popup_html = (ext_dir / "popup.html").read_text(encoding="utf-8")

@@ -67,14 +67,32 @@ def test_filter_usable_dataset_removes_failed_and_duplicate_rows(tmp_path: Path)
 
     url_features = URLFeatureExtractor().extract("https://example.com/")
     dom_extractor = DOMFeatureExtractor()
-    rich_dom = dom_extractor.extract("<html><body><a href='/x'>x</a></body></html>", "https://example.com/")
+    rich_dom = dom_extractor.extract(
+        "<html><body><a href='/x'>x</a></body></html>", "https://example.com/"
+    )
     empty_dom = dom_extractor.extract("<html></html>", "https://example.com/")
 
     builder = DatasetBuilder(output_path=raw_csv, require_usable=False)
     builder.start(resume=False)
-    builder.append_sample("https://good.example/", 0, "Tranco", url_features, rich_dom, _valid_visual_features())
-    builder.append_sample("https://bad-zero.example/", 1, "PhishTank", url_features, empty_dom, _zero_visual_features())
-    builder.append_sample("https://bad-dom.example/", 1, "PhishTank", url_features, empty_dom, _valid_visual_features())
+    builder.append_sample(
+        "https://good.example/", 0, "Tranco", url_features, rich_dom, _valid_visual_features()
+    )
+    builder.append_sample(
+        "https://bad-zero.example/",
+        1,
+        "PhishTank",
+        url_features,
+        empty_dom,
+        _zero_visual_features(),
+    )
+    builder.append_sample(
+        "https://bad-dom.example/",
+        1,
+        "PhishTank",
+        url_features,
+        empty_dom,
+        _valid_visual_features(),
+    )
     builder.flush()
 
     report = filter_usable_dataset(raw_csv, clean_csv, report_json)

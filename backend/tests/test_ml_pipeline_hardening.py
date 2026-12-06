@@ -1,14 +1,13 @@
 """Sprint 3 tests for ML pipeline hardening, explainability, and API robustness."""
 
-import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
-from fastapi.testclient import TestClient
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
 from app.api.dependencies.auth import get_optional_current_user
 from app.api.dependencies.prediction import (
@@ -129,7 +128,9 @@ def test_predict_endpoint_robustness_and_happy_path(
 ) -> None:
     monkeypatch.setattr(
         "app.api.routes.prediction.validate_public_target",
-        lambda url: validate_public_target(url) if "localhost" in url or "127.0.0.1" in url else None,
+        lambda url: (
+            validate_public_target(url) if "localhost" in url or "127.0.0.1" in url else None
+        ),
     )
 
     class _MockCapture:
@@ -146,7 +147,11 @@ def test_predict_endpoint_robustness_and_happy_path(
             return {
                 "final_url": url,
                 "title": "Test",
-                "html": "<html><body></body></html>" if self.mode == "empty_dom" else "<html><body><a href='/a'>a</a></body></html>",
+                "html": (
+                    "<html><body></body></html>"
+                    if self.mode == "empty_dom"
+                    else "<html><body><a href='/a'>a</a></body></html>"
+                ),
                 "status_code": 200,
                 "response_headers": {},
                 "favicon_url": None,
@@ -187,25 +192,42 @@ def test_predict_endpoint_robustness_and_happy_path(
         with TestClient(app) as client:
             # Malformed / unsupported scheme / localhost SSRF
             assert client.post("/api/v1/predict", json={"url": "not-a-url"}).status_code == 422
-            assert client.post("/api/v1/predict", json={"url": "ftp://example.com"}).status_code == 422
-            assert client.post("/api/v1/predict", json={"url": "http://127.0.0.1:8000/"}).status_code == 422
+            assert (
+                client.post("/api/v1/predict", json={"url": "ftp://example.com"}).status_code == 422
+            )
+            assert (
+                client.post("/api/v1/predict", json={"url": "http://127.0.0.1:8000/"}).status_code
+                == 422
+            )
 
             # Timeout -> 502
             mock_capture.mode = "timeout"
-            assert client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code == 502
+            assert (
+                client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code
+                == 502
+            )
 
             # Capture error -> 502
             mock_capture.mode = "capture_err"
-            assert client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code == 502
+            assert (
+                client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code
+                == 502
+            )
 
             # Missing screenshot -> 503
             mock_capture.mode = "missing_shot"
-            assert client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code == 503
+            assert (
+                client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code
+                == 503
+            )
 
             # Corrupted image -> 502
             mock_capture.mode = "ok"
             mock_visual.corrupt = True
-            assert client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code == 502
+            assert (
+                client.post("/api/v1/predict", json={"url": "https://example.com"}).status_code
+                == 502
+            )
 
             # Empty DOM still produces valid response without crash
             mock_visual.corrupt = False

@@ -1,9 +1,9 @@
 """Load webpages with Chromium and collect artifacts for scan analysis."""
 
 import asyncio
-from collections.abc import Callable
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 from urllib.parse import urljoin, urlsplit
@@ -11,15 +11,20 @@ from uuid import uuid4
 
 from playwright.async_api import (
     Browser,
-    Error as PlaywrightError,
+    Page,
     Playwright,
     Route,
-    TimeoutError as PlaywrightTimeoutError,
+    ViewportSize,
     async_playwright,
+)
+from playwright.async_api import (
+    Error as PlaywrightError,
+)
+from playwright.async_api import (
+    TimeoutError as PlaywrightTimeoutError,
 )
 
 from app.core.logger import LOGGER_NAME
-
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -46,7 +51,7 @@ _DEFAULT_USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Safari/537.36"
 )
-_DEFAULT_VIEWPORT = {"width": 1280, "height": 720}
+_DEFAULT_VIEWPORT: ViewportSize = {"width": 1280, "height": 720}
 _SETTLE_WAIT_MS = 2_500
 
 
@@ -91,9 +96,7 @@ class WebsiteCaptureService:
                 logger.info("Started shared Chromium browser for website capture.")
             except PlaywrightError as exc:
                 await self._close_unlocked()
-                raise WebsiteCaptureError(
-                    "Could not launch Chromium for website capture"
-                ) from exc
+                raise WebsiteCaptureError("Could not launch Chromium for website capture") from exc
 
     async def close(self) -> None:
         """Close the shared browser and Playwright driver if they are running."""
@@ -121,9 +124,8 @@ class WebsiteCaptureService:
     ) -> WebsiteCaptureResult:
         """Navigate to a valid HTTP(S) URL and return its page artifacts."""
         self._validate_url(url)
-        owns_browser = (
-            not self.keep_browser_alive
-            and (self._browser is None or not self._browser.is_connected())
+        owns_browser = not self.keep_browser_alive and (
+            self._browser is None or not self._browser.is_connected()
         )
         if self._browser is None or not self._browser.is_connected():
             await self.start()
@@ -147,6 +149,7 @@ class WebsiteCaptureService:
             page.set_default_navigation_timeout(self.timeout_ms)
 
             if navigation_validator is not None:
+
                 async def _validate_navigation_route(route: Route) -> None:
                     nonlocal blocked_navigation_reason
                     if not route.request.is_navigation_request():
@@ -210,9 +213,7 @@ class WebsiteCaptureService:
                     timeout=self.timeout_ms,
                 )
             except PlaywrightTimeoutError as exc:
-                raise TimeoutError(
-                    f"Navigation timed out after {self.timeout_ms} ms"
-                ) from exc
+                raise TimeoutError(f"Navigation timed out after {self.timeout_ms} ms") from exc
             except PlaywrightError as exc:
                 if blocked_navigation_reason is not None:
                     raise WebsiteCaptureError(blocked_navigation_reason) from exc
@@ -281,8 +282,7 @@ class WebsiteCaptureService:
             except PlaywrightError as exc:
                 lowered = str(exc).lower()
                 if attempt == 0 and (
-                    "navigating" in lowered
-                    or "unable to retrieve content" in lowered
+                    "navigating" in lowered or "unable to retrieve content" in lowered
                 ):
                     try:
                         await page.wait_for_load_state(  # type: ignore[attr-defined]
@@ -296,40 +296,38 @@ class WebsiteCaptureService:
         raise WebsiteCaptureError("Could not read page HTML")
 
     @staticmethod
-    async def _read_title(page: object) -> str:
+    async def _read_title(page: Page) -> str:
         """Read page title safely across transient redirect timing."""
         try:
-            return await page.title()  # type: ignore[attr-defined]
+            return await page.title()
         except PlaywrightError:
             return ""
 
     @staticmethod
-    async def _read_favicon_url(page: object, final_url: str) -> str | None:
+    async def _read_favicon_url(page: Page, final_url: str) -> str | None:
         """Extract the document icon href safely."""
         try:
-            favicon_href = await page.evaluate(  # type: ignore[attr-defined]
-                """() => {
+            favicon_href = await page.evaluate("""() => {
                     const icon = document.querySelector(
                         'link[rel~="icon"], link[rel="shortcut icon"]'
                     );
                     return icon ? icon.href : null;
-                }"""
-            )
+                }""")
         except PlaywrightError:
             return None
         return urljoin(final_url, favicon_href) if favicon_href else None
 
     @staticmethod
-    async def _capture_screenshot(page: object, screenshot_path: Path) -> None:
+    async def _capture_screenshot(page: Page, screenshot_path: Path) -> None:
         """Capture a full-page screenshot, falling back to viewport on timeout."""
         try:
-            await page.screenshot(  # type: ignore[attr-defined]
+            await page.screenshot(
                 path=str(screenshot_path),
                 full_page=True,
                 animations="disabled",
             )
         except PlaywrightTimeoutError:
-            await page.screenshot(  # type: ignore[attr-defined]
+            await page.screenshot(
                 path=str(screenshot_path),
                 full_page=False,
                 animations="disabled",
@@ -340,12 +338,9 @@ class WebsiteCaptureService:
         """Reject malformed URLs and non-HTTP(S) schemes before launch."""
         try:
             parsed = urlsplit(url)
-            valid = (
-                parsed.scheme.lower() in {"http", "https"}
-                and parsed.hostname is not None
-            )
+            valid = parsed.scheme.lower() in {"http", "https"} and parsed.hostname is not None
             if valid:
-                parsed.port
+                _ = parsed.port
         except ValueError as exc:
             raise ValueError("A valid HTTP or HTTPS URL is required") from exc
 
@@ -362,9 +357,6 @@ class WebsiteCaptureService:
             for marker in ("name_not_resolved", "dns", "name resolution")
         ):
             return WebsiteCaptureError(f"DNS resolution failed: {message}")
-        if any(
-            marker in normalized_message
-            for marker in ("cert_", "ssl", "certificate")
-        ):
+        if any(marker in normalized_message for marker in ("cert_", "ssl", "certificate")):
             return WebsiteCaptureError(f"SSL validation failed: {message}")
         return WebsiteCaptureError(f"Website navigation failed: {message}")

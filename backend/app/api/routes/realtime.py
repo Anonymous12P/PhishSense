@@ -42,7 +42,6 @@ from app.services.realtime_monitor import RealtimeMonitorService
 from app.services.realtime_service import RealtimeScanService, RealtimeThrottledError
 from app.services.scan_cache import ScanResultCache
 
-
 LOGGER = logging.getLogger(LOGGER_NAME)
 router = APIRouter(prefix="/realtime", tags=["Realtime"])
 

@@ -4,9 +4,9 @@ import base64
 from io import BytesIO
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
-import pytest
 
 from app.api.dependencies.prediction import (
     get_realtime_monitor_service,

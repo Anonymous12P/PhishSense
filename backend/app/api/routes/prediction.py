@@ -36,12 +36,11 @@ from app.schemas.prediction import (
     PredictionRequest,
     PredictionResponse,
 )
+from app.services.scan_service import ScanService
 from app.services.website_capture import (
     WebsiteCaptureError,
     WebsiteCaptureService,
 )
-from app.services.scan_service import ScanService
-
 
 LOGGER = logging.getLogger("phishsense")
 router = APIRouter(tags=["Prediction"])

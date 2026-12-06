@@ -1,11 +1,10 @@
-from functools import lru_cache
 import json
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
-
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 _VALID_ENVIRONMENTS = {"development", "test", "staging", "production"}
@@ -147,9 +146,7 @@ class Settings(BaseSettings):
                 marker in lowered_secret for marker in _PLACEHOLDER_SECRET_MARKERS
             )
             if len(self.secret_key) < 32 or has_placeholder:
-                message = (
-                    "SECRET_KEY is shorter than 32 characters or uses a placeholder value."
-                )
+                message = "SECRET_KEY is shorter than 32 characters or uses a placeholder value."
                 if self.environment == "production":
                     errors.append(message)
                 else:

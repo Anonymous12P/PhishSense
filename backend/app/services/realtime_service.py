@@ -2,8 +2,8 @@
 
 import base64
 import binascii
-from datetime import datetime, timezone
 import logging
+from datetime import UTC, datetime
 from numbers import Real
 from time import perf_counter
 from typing import Any, Literal, cast
@@ -32,7 +32,6 @@ from app.services.realtime_monitor import (
 )
 from app.services.scan_cache import ScanResultCache
 
-
 LOGGER = logging.getLogger(LOGGER_NAME)
 _MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024
 
@@ -42,9 +41,7 @@ class RealtimeThrottledError(Exception):
 
     def __init__(self, retry_after_seconds: float) -> None:
         self.retry_after_seconds = retry_after_seconds
-        super().__init__(
-            f"Realtime scan throttled; retry after {retry_after_seconds:.2f}s"
-        )
+        super().__init__(f"Realtime scan throttled; retry after {retry_after_seconds:.2f}s")
 
 
 class RealtimeScanService:
@@ -161,7 +158,7 @@ class RealtimeScanService:
             merged_alerts = list(dict.fromkeys([*cached.alerts, *telemetry_alerts]))
             merged_reasons = list(dict.fromkeys([*telemetry_alerts, *cached.reasons]))[:8]
             elapsed_ms = round((perf_counter() - started_at) * 1000.0, 2)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             scan_number = self.monitor_service.record_scan(
                 tab_id=request.tab_id,
                 session_id=request.session_id,
@@ -235,7 +232,7 @@ class RealtimeScanService:
 
         visual_features = self.scan_cache.get_visual_features(screenshot_hash)
         if visual_features is None:
-            visual_features = self.visual_extractor.extract_from_bytes(image_bytes)
+            visual_features = dict(self.visual_extractor.extract_from_bytes(image_bytes))
             self.scan_cache.set_visual_features(screenshot_hash, visual_features)
 
         # 2. XGBoost + SHAP base prediction
@@ -266,9 +263,7 @@ class RealtimeScanService:
         )
         raw_embedding = visual_features.get("embedding")
         embedding_list = (
-            [float(v) for v in raw_embedding]
-            if isinstance(raw_embedding, list)
-            else None
+            [float(v) for v in raw_embedding] if isinstance(raw_embedding, list) else None
         )
         brand_result = self.brand_detector.analyze(
             url=url,
@@ -312,7 +307,7 @@ class RealtimeScanService:
         )
         reasons = list(fused_decision.explainable_reasons)
         elapsed_ms = round((perf_counter() - started_at) * 1000.0, 2)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         scan_number = self.monitor_service.record_scan(
             tab_id=request.tab_id,

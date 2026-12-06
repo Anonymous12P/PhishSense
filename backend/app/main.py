@@ -7,7 +7,6 @@ from app.core.lifespan import lifespan
 from app.core.settings import get_settings
 from app.middleware.request_middleware import RequestMiddleware
 
-
 # Load configuration once so application metadata and runtime behavior use the
 # same validated settings throughout the process.
 settings = get_settings()
@@ -24,8 +23,7 @@ app = FastAPI(
     docs_url="/docs" if settings.docs_enabled else None,
     redoc_url="/redoc" if settings.docs_enabled else None,
     description=(
-        "PhishSense provides APIs for detecting, analyzing, and monitoring "
-        "phishing threats."
+        "PhishSense provides APIs for detecting, analyzing, and monitoring " "phishing threats."
     ),
     contact={
         "name": "PhishSense Team",

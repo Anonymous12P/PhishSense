@@ -129,7 +129,10 @@ class DecisionFusionEngine:
         # 3. Credential theft calibration
         credential_score = behavior_result.credential_score
         has_sensitive_injection_alert = any(
-            any(tok in str(alert).lower() for tok in ("credential", "password", "payment", "form action", "login"))
+            any(
+                tok in str(alert).lower()
+                for tok in ("credential", "password", "payment", "form action", "login")
+            )
             for alert in alerts
         )
         if behavior_result.has_credential_form and brand_result.impersonation_detected:
@@ -193,8 +196,14 @@ class DecisionFusionEngine:
             or bool(url_features.get("has_ip_address"))
         ):
             weighted_score = max(weighted_score, 0.74)
-        elif telemetry_severity in {"high", "critical"} and alerts and (
-            not brand_result.domain_matches_brand or has_sensitive_injection_alert or behavior_result.has_external_form_action
+        elif (
+            telemetry_severity in {"high", "critical"}
+            and alerts
+            and (
+                not brand_result.domain_matches_brand
+                or has_sensitive_injection_alert
+                or behavior_result.has_external_form_action
+            )
         ):
             weighted_score = max(weighted_score, 0.56)
 
@@ -211,7 +220,11 @@ class DecisionFusionEngine:
             or is_sparse_capture
         )
 
-        if brand_result.domain_matches_brand and scores.behavior < 0.25 and not behavior_result.has_external_form_action:
+        if (
+            brand_result.domain_matches_brand
+            and scores.behavior < 0.25
+            and not behavior_result.has_external_form_action
+        ):
             final_risk = min(weighted_score, 0.20)
         elif has_non_url_risk:
             final_risk = max(xgb_phishing_probability, weighted_score)
@@ -231,15 +244,18 @@ class DecisionFusionEngine:
             verdict = "suspicious"
 
         threat_level = _classify_threat_level(final_risk, brand_result.impersonation_detected)
-        xgb_agrees_with_verdict = (
-            (verdict != "safe" and xgb_phishing_probability >= 0.50)
-            or (verdict == "safe" and xgb_phishing_probability < 0.50)
+        xgb_agrees_with_verdict = (verdict != "safe" and xgb_phishing_probability >= 0.50) or (
+            verdict == "safe" and xgb_phishing_probability < 0.50
         )
         base_verdict_conf = final_risk if verdict != "safe" else (1.0 - final_risk)
         ai_confidence = round(
             max(
                 base_verdict_conf,
-                xgb_confidence if (has_non_url_risk and xgb_agrees_with_verdict) else base_verdict_conf,
+                (
+                    xgb_confidence
+                    if (has_non_url_risk and xgb_agrees_with_verdict)
+                    else base_verdict_conf
+                ),
             ),
             4,
         )

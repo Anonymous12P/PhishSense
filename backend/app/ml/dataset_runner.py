@@ -1,14 +1,14 @@
 """Build multimodal training data by processing merged URL records."""
 
-from collections import Counter
 import asyncio
 import csv
 import json
 import logging
 import os
 import time
+from collections import Counter
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict, cast
 
 from app.core.logger import LOGGER_NAME
 from app.dataset.constants import PROCESSED_DATA_DIR
@@ -17,7 +17,6 @@ from app.feature_extraction.url_features import URLFeatureExtractor
 from app.feature_extraction.visual_features import VisualFeatureExtractor
 from app.ml.dataset_builder import DatasetBuilder, assess_sample_quality
 from app.services.website_capture import WebsiteCaptureService
-
 
 logger = logging.getLogger(LOGGER_NAME)
 URL_DATASET_PATH = PROCESSED_DATA_DIR / "urls.csv"
@@ -67,12 +66,8 @@ class DatasetRunner:
         self.failed = 0
         self.skipped_unusable = 0
         self.worker_count = self._configured_worker_count()
-        self.checkpoint_path = self.dataset_builder.output_path.with_suffix(
-            ".checkpoint.json"
-        )
-        self.quality_report_path = self.dataset_builder.output_path.with_suffix(
-            ".quality.json"
-        )
+        self.checkpoint_path = self.dataset_builder.output_path.with_suffix(".checkpoint.json")
+        self.quality_report_path = self.dataset_builder.output_path.with_suffix(".quality.json")
         self.processed_urls: set[str] = set()
         self.failed_urls: dict[str, str] = {}
         self.unusable_urls: dict[str, str] = {}
@@ -117,9 +112,7 @@ class DatasetRunner:
         try:
             worker_count = int(raw_value)
         except ValueError as exc:
-            raise ValueError(
-                "PHISHSENSE_DATASET_WORKERS must be a positive integer"
-            ) from exc
+            raise ValueError("PHISHSENSE_DATASET_WORKERS must be a positive integer") from exc
         if worker_count < 1:
             raise ValueError("PHISHSENSE_DATASET_WORKERS must be a positive integer")
         return worker_count
@@ -139,9 +132,7 @@ class DatasetRunner:
         """Build the dataset concurrently, checkpointing every 500 rows."""
         total_input_rows = self._count_input_rows()
         self._total_rows = (
-            min(total_input_rows, self.max_rows)
-            if self.max_rows is not None
-            else total_input_rows
+            min(total_input_rows, self.max_rows) if self.max_rows is not None else total_input_rows
         )
         checkpoint = self._load_checkpoint()
         self.dataset_builder.start(resume=checkpoint is not None)
@@ -171,10 +162,7 @@ class DatasetRunner:
         try:
             await self.website_capture_service.start()
             capture_started = True
-            tasks = [
-                asyncio.create_task(self._worker(queue))
-                for _ in range(self.worker_count)
-            ]
+            tasks = [asyncio.create_task(self._worker(queue)) for _ in range(self.worker_count)]
             producer = asyncio.create_task(self._produce_rows(queue))
             tasks.append(producer)
             await asyncio.gather(*tasks)
@@ -316,10 +304,11 @@ class DatasetRunner:
                     )
 
                 try:
-                    visual_features = await asyncio.to_thread(
+                    extracted_visual = await asyncio.to_thread(
                         self.visual_feature_extractor.extract,
                         str(screenshot_path),
                     )
+                    visual_features = cast(dict[str, Any], extracted_visual)
                 except Exception as exc:
                     failure_reason = failure_reason or self._concise_reason(exc)
                     if self.drop_unusable:
@@ -427,8 +416,7 @@ class DatasetRunner:
                 checkpoint = json.load(checkpoint_file)
             if (
                 checkpoint.get("input_csv") != str(self.input_path.resolve())
-                or checkpoint.get("output_csv")
-                != str(self.dataset_builder.output_path.resolve())
+                or checkpoint.get("output_csv") != str(self.dataset_builder.output_path.resolve())
                 or not self.dataset_builder.output_path.is_file()
             ):
                 return None
@@ -452,9 +440,7 @@ class DatasetRunner:
 
         raw_processed_urls = checkpoint.get("processed_urls", [])
         if isinstance(raw_processed_urls, list):
-            self.processed_urls.update(
-                url for url in raw_processed_urls if isinstance(url, str)
-            )
+            self.processed_urls.update(url for url in raw_processed_urls if isinstance(url, str))
         raw_failed_urls = checkpoint.get("failed_urls", [])
         if isinstance(raw_failed_urls, list):
             self.failed_urls.update(
@@ -506,21 +492,17 @@ class DatasetRunner:
         """Atomically persist progress after flushing the dataset output."""
         self.dataset_builder.flush()
         self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path = self.checkpoint_path.with_suffix(
-            self.checkpoint_path.suffix + ".tmp"
-        )
+        temporary_path = self.checkpoint_path.with_suffix(self.checkpoint_path.suffix + ".tmp")
         checkpoint = {
             "last_processed_row": self.last_processed_row,
             "processed_urls": sorted(self.processed_urls),
             "output_csv": str(self.dataset_builder.output_path.resolve()),
             "input_csv": str(self.input_path.resolve()),
             "failed_urls": [
-                {"url": url, "reason": reason}
-                for url, reason in self.failed_urls.items()
+                {"url": url, "reason": reason} for url, reason in self.failed_urls.items()
             ],
             "unusable_urls": [
-                {"url": url, "reason": reason}
-                for url, reason in self.unusable_urls.items()
+                {"url": url, "reason": reason} for url, reason in self.unusable_urls.items()
             ],
             "processed": self.processed,
             "succeeded": self.succeeded,

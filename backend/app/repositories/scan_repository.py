@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.models.scan import Scan
 
-
 logger = logging.getLogger("phishsense")
 
 
@@ -53,12 +52,7 @@ class ScanRepository:
 
     def list(self, skip: int = 0, limit: int = 100) -> builtins.list[Scan]:
         """Return a page of all scans, newest first."""
-        statement = (
-            select(Scan)
-            .order_by(Scan.created_at.desc())
-            .offset(skip)
-            .limit(limit)
-        )
+        statement = select(Scan).order_by(Scan.created_at.desc()).offset(skip).limit(limit)
         return list(self.db.scalars(statement).all())
 
     def delete(self, scan: Scan) -> None:

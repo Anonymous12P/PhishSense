@@ -1,12 +1,12 @@
 """Append and validate multimodal URL samples for the PhishSense training dataset."""
 
-from collections import Counter
-from collections.abc import Mapping
 import csv
-from dataclasses import dataclass
 import json
 import logging
 import math
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass
 from numbers import Real
 from pathlib import Path
 from typing import Any
@@ -18,10 +18,9 @@ from app.ml.feature_fusion import (
     EMBEDDING_FEATURE_ORDER,
     EMBEDDING_SIZE,
     FEATURE_ORDER,
-    FeatureFusion,
     URL_FEATURE_ORDER,
+    FeatureFusion,
 )
-
 
 logger = logging.getLogger(LOGGER_NAME)
 OUTPUT_DATASET_PATH = PROCESSED_DATA_DIR / "processed_dataset.csv"
@@ -105,21 +104,18 @@ def assess_sample_quality(
     return SampleQualityResult(True, None)
 
 
+def _parse_float_cell(raw_value: str | None) -> float:
+    if raw_value is None or raw_value == "":
+        return float("nan")
+    return float(raw_value)
+
+
 def assess_fused_row_quality(row: Mapping[str, str | None]) -> SampleQualityResult:
     """Assess completeness of a serialized CSV row from processed_dataset.csv."""
     try:
-        url_values = {
-            name: float(row[name]) if row.get(name) not in (None, "") else float("nan")
-            for name in URL_FEATURE_ORDER
-        }
-        dom_values = {
-            name: float(row[name]) if row.get(name) not in (None, "") else float("nan")
-            for name in DOM_FEATURE_ORDER
-        }
-        embedding = [
-            float(row[name]) if row.get(name) not in (None, "") else float("nan")
-            for name in EMBEDDING_FEATURE_ORDER
-        ]
+        url_values = {name: _parse_float_cell(row.get(name)) for name in URL_FEATURE_ORDER}
+        dom_values = {name: _parse_float_cell(row.get(name)) for name in DOM_FEATURE_ORDER}
+        embedding = [_parse_float_cell(row.get(name)) for name in EMBEDDING_FEATURE_ORDER]
     except (KeyError, TypeError, ValueError):
         return SampleQualityResult(False, "invalid_numeric_feature")
 
@@ -139,9 +135,7 @@ def filter_usable_dataset(
     source_path = Path(input_path)
     target_path = Path(output_path) if output_path is not None else source_path
     quality_report_path = (
-        Path(report_path)
-        if report_path is not None
-        else target_path.with_suffix(".quality.json")
+        Path(report_path) if report_path is not None else target_path.with_suffix(".quality.json")
     )
     if not source_path.is_file():
         raise FileNotFoundError(f"Dataset file not found: {source_path}")
@@ -161,9 +155,7 @@ def filter_usable_dataset(
         with source_path.open("r", encoding="utf-8-sig", newline="") as src_file:
             reader = csv.DictReader(src_file)
             if reader.fieldnames != list(DATASET_FIELDS):
-                raise ValueError(
-                    f"Dataset header does not match expected schema: {source_path}"
-                )
+                raise ValueError(f"Dataset header does not match expected schema: {source_path}")
 
             with temporary_path.open("w", encoding="utf-8", newline="") as dst_file:
                 writer = csv.DictWriter(dst_file, fieldnames=DATASET_FIELDS)

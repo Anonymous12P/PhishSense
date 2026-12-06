@@ -1,19 +1,18 @@
 """Screenshot OCR and visible text extraction for phishing brand/intent matching."""
 
-from dataclasses import dataclass
-from io import BytesIO
 import logging
 import re
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.logger import LOGGER_NAME
-
 
 LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -22,7 +21,10 @@ _URGENCY_PHRASES: tuple[tuple[str, str], ...] = (
     (r"\baccount\s+(?:suspended|locked|limited|compromised)\b", "Account suspended/locked"),
     (r"\burgent\s+action\s+required\b", "Urgent action required"),
     (r"\bsecurity\s+alert\b", "Security alert"),
-    (r"\b(?:credit\s+card|card\s+number|cvv|billing\s+update)\b", "Payment / billing credential prompt"),
+    (
+        r"\b(?:credit\s+card|card\s+number|cvv|billing\s+update)\b",
+        "Payment / billing credential prompt",
+    ),
 )
 
 _AUTH_PHRASES: tuple[tuple[str, str], ...] = (

@@ -10,7 +10,6 @@ from app.core.logger import LOGGER_NAME
 from app.core.settings import get_settings
 from app.ml.feature_fusion import FEATURE_ORDER
 
-
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = BACKEND_ROOT / "models" / "phishing_xgboost.json"
 logger = logging.getLogger(LOGGER_NAME)
@@ -75,8 +74,7 @@ class ModelLoader:
         classes = model.classes_.tolist()
         if len(classes) != 2 or set(classes) != {0, 1}:
             message = (
-                f"Phishing model at {path} must contain binary classes 0 and 1; "
-                f"found {classes}"
+                f"Phishing model at {path} must contain binary classes 0 and 1; " f"found {classes}"
             )
             logger.error(message)
             raise ValueError(message)

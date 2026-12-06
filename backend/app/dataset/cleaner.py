@@ -2,8 +2,9 @@
 
 import csv
 import logging
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator, TextIO
+from typing import TextIO
 from urllib.parse import urlsplit, urlunsplit
 
 from app.core.logger import LOGGER_NAME
@@ -13,7 +14,6 @@ from app.dataset.constants import (
     RAW_DATA_DIR,
 )
 from app.dataset.validator import DatasetValidator
-
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -55,7 +55,9 @@ class DatasetCleaner:
         self.processed_dir.mkdir(parents=True, exist_ok=True)
         seen: set[str] = set()
 
-        with Path(input_path).open("r", encoding="utf-8-sig", newline="", errors="replace") as source_file:
+        with Path(input_path).open(
+            "r", encoding="utf-8-sig", newline="", errors="replace"
+        ) as source_file:
             candidates = self._iter_candidates(normalized_source, source_file)
             with output_path.open("w", encoding="utf-8", newline="") as output_file:
                 writer = csv.DictWriter(
@@ -72,9 +74,7 @@ class DatasetCleaner:
                     ):
                         continue
                     seen.add(normalized_url)
-                    writer.writerow(
-                        {"url": normalized_url, "label": label, "source": source_name}
-                    )
+                    writer.writerow({"url": normalized_url, "label": label, "source": source_name})
 
         logger.info("Cleaned %s URLs into %s", len(seen), output_path)
         return output_path
@@ -131,9 +131,7 @@ class DatasetCleaner:
             if source == "phishtank":
                 if first_row and any(cell.strip().lower() == "url" for cell in row):
                     phishtank_url_index = next(
-                        index
-                        for index, cell in enumerate(row)
-                        if cell.strip().lower() == "url"
+                        index for index, cell in enumerate(row) if cell.strip().lower() == "url"
                     )
                     first_row = False
                     continue

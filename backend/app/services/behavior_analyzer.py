@@ -1,10 +1,10 @@
 """JavaScript behavior and credential theft analyzer for multi-modal phishing detection."""
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 
 @dataclass(frozen=True)
@@ -25,55 +25,124 @@ class BehaviorAnalysisResult:
 
 _JS_RULES: tuple[tuple[str, re.Pattern[str], float, str], ...] = (
     ("eval_calls", re.compile(r"\beval\s*\(", re.IGNORECASE), 0.26, "Dynamic eval() execution"),
-    ("function_ctor", re.compile(r"\b(?:new\s+)?Function\s*\(", re.IGNORECASE), 0.24, "Dynamic Function() constructor"),
-    ("document_write", re.compile(r"\bdocument\.write(?:ln)?\s*\(", re.IGNORECASE), 0.14, "document.write() DOM injection"),
+    (
+        "function_ctor",
+        re.compile(r"\b(?:new\s+)?Function\s*\(", re.IGNORECASE),
+        0.24,
+        "Dynamic Function() constructor",
+    ),
+    (
+        "document_write",
+        re.compile(r"\bdocument\.write(?:ln)?\s*\(", re.IGNORECASE),
+        0.14,
+        "document.write() DOM injection",
+    ),
     ("atob_decode", re.compile(r"\batob\s*\(", re.IGNORECASE), 0.14, "Base64 decoding via atob()"),
-    ("settimeout_redirect", re.compile(r"\bsetTimeout\s*\([^)]*(?:location|replace|assign)", re.IGNORECASE), 0.22, "Delayed setTimeout() redirect"),
-    ("external_location_redirect", re.compile(r"\b(?:window\.)?location(?:\.href)?\s*=\s*['\"]https?://|\blocation\.(?:replace|assign)\s*\(\s*['\"]https?://", re.IGNORECASE), 0.18, "External window.location redirect"),
-    ("popup_abuse", re.compile(r"\bwindow\.open\s*\(\s*['\"]https?://", re.IGNORECASE), 0.14, "Scripted popup trigger via window.open()"),
-    ("clipboard_stealing", re.compile(r"\bnavigator\.clipboard\b|addEventListener\s*\(\s*['\"](?:copy|cut|paste)['\"]", re.IGNORECASE), 0.20, "Clipboard access or copy/paste listener"),
-    ("keypress_listeners", re.compile(r"addEventListener\s*\(\s*['\"]key(?:down|press|up)['\"]|\bonkey(?:down|press|up)\s*=", re.IGNORECASE), 0.18, "Keyboard keystroke listener"),
-    ("password_listeners", re.compile(r"(?:type\s*===?\s*['\"]password['\"]|password[^;\n]{0,60}addEventListener)", re.IGNORECASE), 0.28, "Credential/password input listener"),
-    ("obfuscated_encoding", re.compile(r"(?:\\x[0-9a-f]{2}){6,}|(?:\\u[0-9a-f]{4}){6,}|\b_0x[a-f0-9]{4,}\b", re.IGNORECASE), 0.28, "Obfuscated JavaScript payload"),
+    (
+        "settimeout_redirect",
+        re.compile(r"\bsetTimeout\s*\([^)]*(?:location|replace|assign)", re.IGNORECASE),
+        0.22,
+        "Delayed setTimeout() redirect",
+    ),
+    (
+        "external_location_redirect",
+        re.compile(
+            r"\b(?:window\.)?location(?:\.href)?\s*=\s*['\"]https?://|\blocation\.(?:replace|assign)\s*\(\s*['\"]https?://",
+            re.IGNORECASE,
+        ),
+        0.18,
+        "External window.location redirect",
+    ),
+    (
+        "popup_abuse",
+        re.compile(r"\bwindow\.open\s*\(\s*['\"]https?://", re.IGNORECASE),
+        0.14,
+        "Scripted popup trigger via window.open()",
+    ),
+    (
+        "clipboard_stealing",
+        re.compile(
+            r"\bnavigator\.clipboard\b|addEventListener\s*\(\s*['\"](?:copy|cut|paste)['\"]",
+            re.IGNORECASE,
+        ),
+        0.20,
+        "Clipboard access or copy/paste listener",
+    ),
+    (
+        "keypress_listeners",
+        re.compile(
+            r"addEventListener\s*\(\s*['\"]key(?:down|press|up)['\"]|\bonkey(?:down|press|up)\s*=",
+            re.IGNORECASE,
+        ),
+        0.18,
+        "Keyboard keystroke listener",
+    ),
+    (
+        "password_listeners",
+        re.compile(
+            r"(?:type\s*===?\s*['\"]password['\"]|password[^;\n]{0,60}addEventListener)",
+            re.IGNORECASE,
+        ),
+        0.28,
+        "Credential/password input listener",
+    ),
+    (
+        "obfuscated_encoding",
+        re.compile(
+            r"(?:\\x[0-9a-f]{2}){6,}|(?:\\u[0-9a-f]{4}){6,}|\b_0x[a-f0-9]{4,}\b", re.IGNORECASE
+        ),
+        0.28,
+        "Obfuscated JavaScript payload",
+    ),
 )
 
 # Contextual JS rules that frequently appear legitimately in large web applications
 # (e.g. search bar keydown shortcuts, template polyfills, Share/Help popups) and
 # should only weigh heavily when paired with credential theft or sparse/obfuscated pages.
-_CONTEXTUAL_JS_KEYS = frozenset({
-    "function_ctor",
-    "document_write",
-    "atob_decode",
-    "popup_abuse",
-    "clipboard_stealing",
-    "keypress_listeners",
-})
+_CONTEXTUAL_JS_KEYS = frozenset(
+    {
+        "function_ctor",
+        "document_write",
+        "atob_decode",
+        "popup_abuse",
+        "clipboard_stealing",
+        "keypress_listeners",
+    }
+)
 
 # Labels emitted by dom_monitor.js collectBehaviorFlags() that map cleanly onto _JS_RULES
 # or dedicated telemetry fields and should not be double-counted.
-_IGNORED_RUNTIME_FLAGS = frozenset({
-    "window.location redirect",
-    "history.replacestate() call",
-    "eval() call",
-    "function() constructor",
-    "document.write()",
-    "atob() base64 decode",
-    "settimeout() redirect",
-    "window.open() popup",
-    "clipboard listener",
-    "keypress listener",
-    "password listener",
-})
+_IGNORED_RUNTIME_FLAGS = frozenset(
+    {
+        "window.location redirect",
+        "history.replacestate() call",
+        "eval() call",
+        "function() constructor",
+        "document.write()",
+        "atob() base64 decode",
+        "settimeout() redirect",
+        "window.open() popup",
+        "clipboard listener",
+        "keypress listener",
+        "password listener",
+    }
+)
 
 # Normal SPA patterns (pushState/replaceState, fetch, same-origin navigation) are only suspicious
 # when paired with obfuscation or credential listeners.
 _REPLACE_STATE_RE = re.compile(r"\bhistory\.replaceState\s*\(", re.IGNORECASE)
 
 _CREDENTIAL_FIELD_PATTERNS: dict[str, re.Pattern[str]] = {
-    "otp_fields": re.compile(r"\b(otp|2fa|mfa|totp|one[-_ ]?time|verification[-_ ]?code|auth[-_ ]?code)\b", re.IGNORECASE),
-    "card_fields": re.compile(r"\b(card[-_ ]?(?:num|number)|credit[-_ ]?card|cc[-_ ]?num|pan|iban)\b", re.IGNORECASE),
+    "otp_fields": re.compile(
+        r"\b(otp|2fa|mfa|totp|one[-_ ]?time|verification[-_ ]?code|auth[-_ ]?code)\b", re.IGNORECASE
+    ),
+    "card_fields": re.compile(
+        r"\b(card[-_ ]?(?:num|number)|credit[-_ ]?card|cc[-_ ]?num|pan|iban)\b", re.IGNORECASE
+    ),
     "cvv_fields": re.compile(r"\b(cvv|cvc|csc|cc[-_ ]?csc|security[-_ ]?code)\b", re.IGNORECASE),
-    "bank_fields": re.compile(r"\b(routing|account[-_ ]?number|netbanking|sort[-_ ]?code|pin)\b", re.IGNORECASE),
+    "bank_fields": re.compile(
+        r"\b(routing|account[-_ ]?number|netbanking|sort[-_ ]?code|pin)\b", re.IGNORECASE
+    ),
 }
 
 
@@ -83,7 +152,11 @@ def _registrable_domain(host: str) -> str:
     parts = [part for part in cleaned.split(".") if part]
     if len(parts) <= 2:
         return cleaned
-    if len(parts[-1]) == 2 and parts[-2] in {"co", "com", "org", "net", "gov", "ac", "edu"} and len(parts) >= 3:
+    if (
+        len(parts[-1]) == 2
+        and parts[-2] in {"co", "com", "org", "net", "gov", "ac", "edu"}
+        and len(parts) >= 3
+    ):
         return ".".join(parts[-3:])
     return ".".join(parts[-2:])
 
@@ -103,7 +176,7 @@ def _is_external_action_host(action: str, page_url: str) -> bool:
     return _registrable_domain(target_host) != _registrable_domain(page_host)
 
 
-def _form_has_credential_inputs(form: BeautifulSoup) -> bool:
+def _form_has_credential_inputs(form: Tag) -> bool:
     """Return whether a form contains password, payment, OTP, or explicit login inputs."""
     if form.find("input", attrs={"type": re.compile(r"^password$", re.IGNORECASE)}) is not None:
         return True
@@ -184,7 +257,9 @@ class BehaviorAndCredentialAnalyzer:
                 # On rich HTTPS applications (e.g. e-commerce / SaaS), contextual UI/polyfill
                 # patterns like keydown shortcuts, document.write, or atob() alone should not push
                 # behavior risk into suspicious territory unless high-risk JS signals co-occur.
-                effective_weight = weight * 0.20 if (is_rich_https_site and key in _CONTEXTUAL_JS_KEYS) else weight
+                effective_weight = (
+                    weight * 0.20 if (is_rich_https_site and key in _CONTEXTUAL_JS_KEYS) else weight
+                )
                 behavior_risk += effective_weight
                 if effective_weight >= 0.12 and description not in findings:
                     findings.append(description)
@@ -366,7 +441,8 @@ class BehaviorAndCredentialAnalyzer:
             credential_score=round(min(1.0, credential_risk), 4),
             dom_score=round(min(1.0, dom_risk), 4),
             has_credential_form=has_cred_form,
-            has_hidden_iframe=hidden_iframes > 0 and (not is_rich_https_site or hidden_iframes >= 2),
+            has_hidden_iframe=hidden_iframes > 0
+            and (not is_rich_https_site or hidden_iframes >= 2),
             has_obfuscated_js=has_obfuscated,
             has_redirects=has_redirects,
             has_external_form_action=cred_external_forms > 0,

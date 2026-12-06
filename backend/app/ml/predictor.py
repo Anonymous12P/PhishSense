@@ -15,7 +15,6 @@ from app.ml.feature_fusion import FEATURE_ORDER
 from app.ml.model_loader import ModelLoader
 from app.ml.prediction_result import FeatureContribution, PredictionResult
 
-
 logger = logging.getLogger(LOGGER_NAME)
 _EXPECTED_FEATURE_COUNT = len(FEATURE_ORDER)
 
@@ -59,9 +58,7 @@ class PhishingPredictor:
 
         label = explanation["predicted_label"]
         if label not in {"legitimate", "phishing"}:
-            raise ValueError(
-                f"Explainer returned an invalid predicted label: {label!r}"
-            )
+            raise ValueError(f"Explainer returned an invalid predicted label: {label!r}")
 
         class_probabilities = explanation["class_probabilities"]
         legitimate_probability = class_probabilities["legitimate"]
@@ -116,8 +113,7 @@ class PhishingPredictor:
 
         if len(fused_features) != _EXPECTED_FEATURE_COUNT:
             raise ValueError(
-                f"Expected {_EXPECTED_FEATURE_COUNT} fused features; "
-                f"got {len(fused_features)}"
+                f"Expected {_EXPECTED_FEATURE_COUNT} fused features; " f"got {len(fused_features)}"
             )
 
         values: list[float] = []

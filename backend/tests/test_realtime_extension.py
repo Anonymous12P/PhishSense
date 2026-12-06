@@ -1,14 +1,14 @@
 """Tests for Sprint 1 Browser Extension Foundation and /api/v1/realtime/scan."""
 
 import base64
-from io import BytesIO
 import json
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import pytest
 
 from app.api.routes.realtime import get_realtime_scan_service
 from app.core.rate_limit import rate_limiter
