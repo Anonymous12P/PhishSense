@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_user
+from app.core.rate_limit import rate_limit_auth
 from app.db.dependencies import get_db
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
@@ -33,6 +34,7 @@ def get_authentication_service(
     status_code=status.HTTP_201_CREATED,
     summary="Register a user",
     description="Create a user account and return its public profile.",
+    dependencies=[Depends(rate_limit_auth)],
 )
 def register_user(
     user_data: UserCreate,
@@ -56,6 +58,7 @@ def register_user(
     status_code=status.HTTP_200_OK,
     summary="Authenticate a user",
     description="Validate user credentials and return a bearer access token.",
+    dependencies=[Depends(rate_limit_auth)],
 )
 def login_user(
     credentials: LoginRequest,
@@ -69,6 +72,11 @@ def login_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
             headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc),
         ) from exc
 
 

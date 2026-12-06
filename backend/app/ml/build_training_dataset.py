@@ -1,22 +1,22 @@
 """Orchestrate public source downloads into the multimodal training dataset."""
 
+import argparse
 import asyncio
 import csv
 import logging
 import os
 import random
-import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from app.core.logger import LOGGER_NAME
 from app.dataset.cleaner import DatasetCleaner
 from app.dataset.constants import PROCESSED_DATA_DIR, RAW_DATA_DIR
 from app.dataset.downloader import DatasetDownloader
 from app.dataset.validator import DatasetValidator
-from app.ml.dataset_builder import DatasetBuilder
+from app.ml.dataset_builder import DatasetBuilder, filter_usable_dataset
 from app.ml.dataset_runner import DatasetBuildStats, DatasetRunner
 
 
@@ -72,7 +72,6 @@ class TrainingDatasetPipeline:
         self.processed_dir = Path(processed_dir)
         self.urls_path = self.processed_dir / "urls.csv"
         self.training_dataset_path = self.processed_dir / "processed_dataset.csv"
-        self.legacy_training_dataset_path = self.processed_dir / "phishsense_dataset.csv"
         self.downloader = downloader or DatasetDownloader(raw_dir=self.raw_dir)
         self.cleaner = cleaner or DatasetCleaner(
             raw_dir=self.raw_dir,
@@ -360,11 +359,22 @@ class TrainingDatasetPipeline:
         except ValueError as exc:
             raise ValueError("PHISHSENSE_DATASET_SEED must be an integer") from exc
 
-    async def build_feature_dataset(self) -> DatasetBuildStats:
+    def clean_existing_dataset(self) -> dict[str, Any]:
+        """Filter an existing processed dataset to keep only usable rows."""
+        return filter_usable_dataset(
+            input_path=self.training_dataset_path,
+            output_path=self.training_dataset_path,
+        )
+
+    async def build_feature_dataset(
+        self,
+        max_rows: int | None = None,
+    ) -> DatasetBuildStats:
         """Run multimodal feature extraction and verify its output artifact."""
         runner = self.runner or DatasetRunner(
             input_path=self.urls_path,
             dataset_builder=DatasetBuilder(output_path=self.training_dataset_path),
+            max_rows=max_rows,
         )
         try:
             stats = await runner.build_dataset()
@@ -373,35 +383,17 @@ class TrainingDatasetPipeline:
                     "DatasetRunner completed without creating "
                     f"{self.training_dataset_path}"
                 )
-            self._sync_legacy_dataset_path()
             self.build_stats = stats
-            logger.info("Processed : %s", stats["processed"])
-            logger.info("Succeeded : %s", stats["succeeded"])
-            logger.info("Failed    : %s", stats["failed"])
+            logger.info("Processed       : %s", stats["processed"])
+            logger.info("Succeeded       : %s", stats["succeeded"])
+            logger.info("Failed          : %s", stats["failed"])
+            logger.info("Skipped unusable: %s", stats.get("skipped_unusable", 0))
             logger.info("Created multimodal dataset: %s", self.training_dataset_path)
         except Exception as exc:
             logger.exception("Multimodal dataset build stage failed")
             raise RuntimeError(f"Multimodal dataset build stage failed: {exc}") from exc
 
         return stats
-
-    def _sync_legacy_dataset_path(self) -> None:
-        """Keep the existing trainer input path aligned with the new output."""
-        temporary_path = self.legacy_training_dataset_path.with_suffix(".csv.tmp")
-        temporary_path.unlink(missing_ok=True)
-        try:
-            os.link(self.training_dataset_path, temporary_path)
-        except OSError:
-            try:
-                shutil.copyfile(self.training_dataset_path, temporary_path)
-            except OSError as exc:
-                logger.warning("Could not update legacy training dataset: %s", exc)
-                return
-        try:
-            os.replace(temporary_path, self.legacy_training_dataset_path)
-        except OSError as exc:
-            temporary_path.unlink(missing_ok=True)
-            logger.warning("Could not update legacy training dataset: %s", exc)
 
     async def run(self) -> TrainingDatasetPipelineResult:
         """Execute every dataset preparation stage in the required order."""
@@ -435,11 +427,44 @@ class TrainingDatasetPipeline:
         }
 
 
-async def main() -> None:
-    """Run the standalone dataset preparation pipeline."""
+async def main(
+    *,
+    clean_existing: bool = False,
+    max_rows: int | None = None,
+) -> None:
+    """Run the standalone dataset preparation pipeline or quality cleanup."""
     pipeline = TrainingDatasetPipeline()
+    if clean_existing:
+        report = pipeline.clean_existing_dataset()
+        logger.info("Dataset quality filter complete: %s", report)
+        return
+    if max_rows is not None:
+        pipeline.download_datasets()
+        pipeline.clean_datasets()
+        pipeline.validate_datasets()
+        pipeline.merge_datasets()
+        await pipeline.build_feature_dataset(max_rows=max_rows)
+        return
     await pipeline.run()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Build or clean PhishSense dataset.")
+    parser.add_argument(
+        "--clean-existing",
+        action="store_true",
+        help="Filter existing processed_dataset.csv to remove failed/unusable rows.",
+    )
+    parser.add_argument(
+        "--max-rows",
+        type=int,
+        default=None,
+        help="Optional maximum number of URLs from urls.csv to capture.",
+    )
+    args = parser.parse_args()
+    asyncio.run(
+        main(
+            clean_existing=args.clean_existing,
+            max_rows=args.max_rows,
+        )
+    )

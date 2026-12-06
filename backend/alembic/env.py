@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.settings import get_settings
 from app.db.base import Base
-from app.models import User  # noqa: F401
+from app.models import Scan, ScanHistory, User  # noqa: F401
 
 
 # Alembic reads this configuration when creating or applying schema revisions.

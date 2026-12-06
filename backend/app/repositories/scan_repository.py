@@ -1,11 +1,16 @@
 """Persistence operations for Scan entities."""
 
 import builtins
+import logging
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.scan import Scan
+
+
+logger = logging.getLogger("phishsense")
 
 
 class ScanRepository:
@@ -16,10 +21,15 @@ class ScanRepository:
 
     def create(self, scan: Scan) -> Scan:
         """Persist a scan, then refresh it with database-generated values."""
-        self.db.add(scan)
-        self.db.commit()
-        self.db.refresh(scan)
-        return scan
+        try:
+            self.db.add(scan)
+            self.db.commit()
+            self.db.refresh(scan)
+            return scan
+        except SQLAlchemyError:
+            self.db.rollback()
+            logger.exception("Could not persist scan history")
+            raise
 
     def get_by_id(self, scan_id: int) -> Scan | None:
         """Return the scan with the given primary key, if it exists."""
@@ -35,7 +45,7 @@ class ScanRepository:
         statement = (
             select(Scan)
             .where(Scan.user_id == user_id)
-            .order_by(Scan.created_at.desc())
+            .order_by(Scan.created_at.desc(), Scan.id.desc())
             .offset(skip)
             .limit(limit)
         )

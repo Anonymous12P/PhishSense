@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhishSense Real-Time Guard</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="brand">
+          <img src="icons/icon32.png" alt="" class="brand-icon" />
+          <div>
+            <h1>Phish<span>Sense</span></h1>
+            <p class="subtitle">MULTI-MODAL AI THREAT GUARD</p>
+          </div>
+        </div>
+        <span id="status-badge" class="status-pill status-neutral">Ready</span>
+      </header>
+
+      <section class="card site-card">
+        <div class="site-head-row">
+          <span class="label">CURRENT WEBSITE</span>
+          <span id="monitor-pill" class="monitor-pill">Observer Active</span>
+        </div>
+        <strong id="site-title" class="site-title">Detecting page…</strong>
+        <span id="site-url" class="site-url">—</span>
+        <div id="brand-row" class="brand-row hidden">
+          <span id="brand-pill" class="brand-pill">Brand: —</span>
+          <span id="visual-sim-pill" class="visual-pill">Visual: —</span>
+        </div>
+      </section>
+
+      <section id="verdict-card" class="card verdict-card">
+        <div class="verdict-top">
+          <div>
+            <span class="label">CURRENT STATUS</span>
+            <h2 id="prediction-label" class="prediction-label">Waiting…</h2>
+          </div>
+          <div class="confidence-box">
+            <span class="label">AI CONFIDENCE</span>
+            <strong id="confidence-value" class="confidence-value">—</strong>
+          </div>
+        </div>
+
+        <div class="risk-meter-block">
+          <div class="risk-meter-header">
+            <span>Fused Risk Score</span>
+            <strong id="risk-score-value">—</strong>
+          </div>
+          <div class="risk-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="risk-fill" class="risk-fill"></div>
+          </div>
+        </div>
+
+        <p id="verdict-note" class="verdict-note">
+          Continuously monitoring URL, DOM, OpenCLIP visual, OCR, and JS behavior.
+        </p>
+      </section>
+
+      <section id="breakdown-card" class="card breakdown-card hidden">
+        <span class="label">AI MODALITY FUSION BREAKDOWN</span>
+        <div id="breakdown-grid" class="breakdown-grid"></div>
+      </section>
+
+      <section class="card meta-card">
+        <div class="meta-grid">
+          <div class="meta-row">
+            <span>Last Scan</span>
+            <strong id="last-scan-time">—</strong>
+          </div>
+          <div class="meta-row">
+            <span>Scans / Latency</span>
+            <strong id="scan-count-value">0</strong>
+          </div>
+        </div>
+        <div id="dom-stats" class="dom-stats">
+          <span>Forms: <strong id="stat-forms">—</strong></span>
+          <span>Links: <strong id="stat-links">—</strong></span>
+          <span>Scripts: <strong id="stat-scripts">—</strong></span>
+          <span>Images: <strong id="stat-images">—</strong></span>
+        </div>
+      </section>
+
+      <section id="signals-card" class="card signals-card hidden">
+        <span class="label">EXPLAINABLE AI REASONS &amp; SHAP</span>
+        <ul id="signals-list" class="signals-list"></ul>
+      </section>
+
+      <section id="timeline-card" class="card timeline-card">
+        <span class="label">LIVE SCAN TIMELINE</span>
+        <ul id="timeline-list" class="timeline-list"></ul>
+      </section>
+
+      <footer class="popup-footer popup-footer-single">
+        <button id="rescan-btn" type="button" class="btn-primary">Re-scan Current Page</button>
+      </footer>
+    </main>
+    <script src="timeline.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

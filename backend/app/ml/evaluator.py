@@ -28,8 +28,14 @@ class ModelEvaluator:
             roc_auc_score,
         )
 
+        classes = np.asarray(model.classes_)
+        positive_indices = np.flatnonzero(classes == 1)
+        if positive_indices.size != 1:
+            raise ValueError(f"Expected binary class 1 in model.classes_; got {classes.tolist()}")
+        positive_index = int(positive_indices[0])
+
         predictions = np.asarray(model.predict(features), dtype=np.int64)
-        probabilities = np.asarray(model.predict_proba(features))[:, 1]
+        probabilities = np.asarray(model.predict_proba(features), dtype=np.float64)[:, positive_index]
         return {
             "accuracy": float(accuracy_score(labels, predictions)),
             "precision": float(

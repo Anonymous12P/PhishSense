@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Float, ForeignKey, String
+from typing import Any
+
+from sqlalchemy import JSON, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base_model import TimestampModel
@@ -30,12 +32,25 @@ class Scan(TimestampModel):
         Float,
         nullable=False,
     )
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
+    phishing_probability: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+    )
+    legitimate_probability: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+    )
+    explanation_summary: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON,
         nullable=False,
+        default=list,
+    )
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
     )
 
-    user: Mapped["User"] = relationship(
+    user: Mapped["User | None"] = relationship(
         "User",
         back_populates="scans",
     )

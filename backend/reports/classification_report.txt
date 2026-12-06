@@ -1,8 +1,8 @@
               precision    recall  f1-score   support
 
-  legitimate       0.97      0.98      0.98      5000
-    phishing       0.98      0.97      0.98      5000
+  legitimate       0.97      0.99      0.98      1608
+    phishing       0.99      0.98      0.99      2128
 
-    accuracy                           0.98     10000
-   macro avg       0.98      0.98      0.98     10000
-weighted avg       0.98      0.98      0.98     10000
+    accuracy                           0.98      3736
+   macro avg       0.98      0.98      0.98      3736
+weighted avg       0.98      0.98      0.98      3736

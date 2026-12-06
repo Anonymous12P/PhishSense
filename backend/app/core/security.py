@@ -22,17 +22,26 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_context.verify(plain_password, hashed_password)
 
 
+def _require_secret_key() -> tuple[str, str]:
+    """Return the configured JWT signing key and algorithm or raise RuntimeError."""
+    settings = get_settings()
+    if not settings.secret_key:
+        raise RuntimeError(
+            "SECRET_KEY must be configured before handling access tokens."
+        )
+    return settings.secret_key, settings.algorithm
+
+
 def create_access_token(data: dict[str, Any]) -> str:
     """Encode a signed JWT with the configured access-token expiration."""
     settings = get_settings()
-    if not settings.secret_key:
-        raise ValueError("SECRET_KEY must be configured to create access tokens.")
+    secret_key, algorithm = _require_secret_key()
 
     claims = data.copy()
     claims["exp"] = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
     )
-    return jwt.encode(claims, settings.secret_key, algorithm=settings.algorithm)
+    return jwt.encode(claims, secret_key, algorithm=algorithm)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
@@ -41,13 +50,11 @@ def decode_access_token(token: str) -> dict[str, Any]:
     Raises the ``python-jose`` JWT exceptions for malformed, invalid, or
     expired tokens. A missing signing key is reported as a configuration error.
     """
-    settings = get_settings()
-    if not settings.secret_key:
-        raise ValueError("SECRET_KEY must be configured to decode access tokens.")
+    secret_key, algorithm = _require_secret_key()
 
     return jwt.decode(
         token,
-        settings.secret_key,
-        algorithms=[settings.algorithm],
+        secret_key,
+        algorithms=[algorithm],
         options={"require_exp": True},
     )

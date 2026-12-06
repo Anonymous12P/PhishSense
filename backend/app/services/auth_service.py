@@ -33,6 +33,8 @@ class AuthenticationService:
         user = self.repository.get_by_username(username)
         if user is None or not verify_password(password, user.password_hash):
             raise ValueError("Invalid username or password")
+        if not user.is_active:
+            raise PermissionError("User account is inactive")
 
         access_token = create_access_token({"sub": user.username})
         return Token(access_token=access_token, token_type="bearer")

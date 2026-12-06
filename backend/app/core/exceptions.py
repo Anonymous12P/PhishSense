@@ -39,10 +39,22 @@ async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
-    """Return a stable response when request data fails validation."""
+    """Return a stable, non-sensitive response when request data fails validation."""
+    errors = exc.errors()
+    message = "Request validation failed."
+    if errors:
+        first = errors[0]
+        loc_parts = [str(part) for part in first.get("loc", ()) if part != "body"]
+        field_label = ".".join(loc_parts)
+        detail = str(first.get("msg", "")).strip()
+        if field_label and detail:
+            message = f"{field_label}: {detail}"
+        elif detail:
+            message = detail
+
     return _error_response(
         code="validation_error",
-        message="Request validation failed.",
+        message=message,
         status_code=422,
     )
 

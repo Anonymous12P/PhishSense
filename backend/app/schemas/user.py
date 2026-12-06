@@ -26,13 +26,3 @@ class UserRead(UserBase):
     is_active: bool
     created_at: datetime
     updated_at: datetime
-
-
-class UserUpdate(SchemaBase):
-    """Optional fields accepted when updating a user."""
-
-    username: str | None = Field(default=None, min_length=3, max_length=50)
-    email: EmailStr | None = None
-    full_name: str | None = Field(default=None, min_length=1, max_length=100)
-    password: str | None = Field(default=None, min_length=8)
-    is_active: bool | None = None
